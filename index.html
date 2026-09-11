@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Womaniya Studio — 90 Day Challenge</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap');
+
+  :root {
+    --rose:    #C8706A;
+    --blush:   #F2DDD9;
+    --cream:   #FDF7F2;
+    --ink:     #2C1A1A;
+    --muted:   #9E7A76;
+    --overlay: rgba(28, 10, 10, 0.55);
+    --glass:   rgba(253, 247, 242, 0.13);
+    --glass-border: rgba(253, 247, 242, 0.22);
+    --red:     #e05555;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #1a0d0d;
+    color: var(--cream);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── TOP BAR ── */
+  #topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 20px;
+    background: rgba(28,10,10,0.92);
+    border-bottom: 1px solid rgba(200,112,106,0.25);
+    gap: 12px;
+    flex-shrink: 0;
+    z-index: 10;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    color: var(--rose);
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .brand span { color: var(--cream); font-style: italic; }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .ctrl-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    padding: 5px 10px;
+  }
+
+  .ctrl-label {
+    font-size: 0.68rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+  }
+
+  select, input[type=range] {
+    background: transparent;
+    color: var(--cream);
+    border: none;
+    outline: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+  select option { background: #2c1010; }
+  input[type=range] { width: 70px; accent-color: var(--rose); }
+
+  .btn {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 14px;
+    border-radius: 7px;
+    border: none;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 500;
+    transition: all 0.18s;
+    white-space: nowrap;
+  }
+  .btn-rose  { background: var(--rose); color: white; }
+  .btn-rose:hover { background: #b55f59; }
+  .btn-ghost { background: var(--glass); color: var(--cream); border: 1px solid var(--glass-border); }
+  .btn-ghost:hover { background: rgba(200,112,106,0.18); }
+  .btn-ghost.active { background: rgba(200,112,106,0.3); border-color: var(--rose); color: var(--rose); }
+  .btn-record { background: var(--red); color: white; }
+  .btn-record:hover { background: #c44; }
+  .btn-stop   { background: #555; color: white; animation: pulse-border 1.2s infinite; }
+  @keyframes pulse-border {
+    0%,100% { box-shadow: 0 0 0 0 rgba(224,85,85,0.5); }
+    50%      { box-shadow: 0 0 0 5px rgba(224,85,85,0); }
+  }
+
+  /* ── MAIN STAGE ── */
+  #stage {
+    position: relative;
+    flex: 1;
+    overflow: hidden;
+    background: #0f0606;
+  }
+
+  #video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.3s;
+    image-rendering: crisp-edges;
+    will-change: transform;
+  }
+  #video.mirrored { transform: scaleX(-1); }
+
+  /* ── REC INDICATOR ── */
+  #rec-indicator {
+    display: none;
+    position: absolute;
+    top: 16px;
+    right: 20px;
+    align-items: center;
+    gap: 7px;
+    background: rgba(20,5,5,0.7);
+    border: 1px solid rgba(224,85,85,0.5);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 0.75rem;
+    color: #fff;
+    z-index: 8;
+    backdrop-filter: blur(4px);
+  }
+  #rec-indicator.visible { display: flex; }
+  #rec-dot {
+    width: 9px; height: 9px;
+    background: var(--red);
+    border-radius: 50%;
+    animation: blink 1s infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+  /* ── TELEPROMPTER OVERLAY — full screen ── */
+  #prompter-wrap {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    pointer-events: none;
+  }
+  #prompter-fade { display: none; }
+  #prompter-body {
+    flex: 1;
+    background: rgba(18, 5, 5, 0.50);
+    backdrop-filter: blur(1px);
+    -webkit-backdrop-filter: blur(1px);
+    overflow-y: auto;
+    padding: 80px 12% 100px;
+    pointer-events: all;
+    scroll-behavior: smooth;
+  }
+  #prompter-body::-webkit-scrollbar { width: 4px; }
+  #prompter-body::-webkit-scrollbar-track { background: transparent; }
+  #prompter-body::-webkit-scrollbar-thumb { background: var(--rose); border-radius: 2px; }
+
+  #script-text {
+    font-family: 'Playfair Display', serif;
+    color: #fff;
+    line-height: 1.95;
+    text-shadow: 0 2px 14px rgba(0,0,0,1), 0 0 40px rgba(0,0,0,0.8);
+    white-space: pre-wrap;
+    text-align: center;
+    width: 100%;
+  }
+
+  /* ── DAY BADGE ── */
+  #day-badge {
+    position: absolute;
+    top: 16px; left: 20px;
+    background: var(--rose);
+    color: white;
+    font-family: 'Playfair Display', serif;
+    font-size: 0.85rem;
+    padding: 4px 14px;
+    border-radius: 20px;
+    letter-spacing: 0.05em;
+    pointer-events: none;
+  }
+
+  /* ── SCROLL CONTROLS ── */
+  #scroll-controls {
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 9;
+  }
+  .scroll-btn {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    color: white;
+    font-size: 1.1rem;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+    backdrop-filter: blur(4px);
+  }
+  .scroll-btn:hover { background: rgba(200,112,106,0.4); border-color: var(--rose); }
+
+  /* ── COUNTDOWN ── */
+  #countdown-overlay {
+    position: absolute; inset: 0;
+    background: rgba(15,6,6,0.75);
+    display: none; align-items: center; justify-content: center;
+    z-index: 20; flex-direction: column; gap: 8px;
+  }
+  #countdown-overlay.visible { display: flex; }
+  #countdown-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 8rem; color: var(--rose); line-height: 1;
+    animation: pulse 1s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.08);opacity:0.85} }
+  #countdown-label { font-size: 0.9rem; color: var(--blush); letter-spacing: 0.12em; text-transform: uppercase; }
+
+  /* ── NO CAMERA ── */
+  #no-cam {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 16px; color: var(--muted); font-size: 0.9rem; text-align: center;
+  }
+  #no-cam .icon { font-size: 3rem; }
+
+  /* ── SAVED TOAST ── */
+  #toast {
+    display: none;
+    position: fixed;
+    bottom: 30px; left: 50%;
+    transform: translateX(-50%);
+    background: #1e3a1e;
+    border: 1px solid #4caf50;
+    color: #a5d6a7;
+    padding: 10px 22px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    z-index: 100;
+    white-space: nowrap;
+  }
+  #toast.show { display: block; animation: fadeup 0.3s ease; }
+  @keyframes fadeup { from{opacity:0;transform:translateX(-50%) translateY(10px)} to{opacity:1;transform:translateX(-50%) translateY(0)} }
+
+  /* ── MODAL ── */
+  #modal-bg {
+    display: none; position: fixed; inset: 0;
+    background: rgba(10,3,3,0.8); z-index: 50;
+    align-items: center; justify-content: center; padding: 20px;
+  }
+  #modal-bg.visible { display: flex; }
+  #modal {
+    background: #2c1212;
+    border: 1px solid rgba(200,112,106,0.3);
+    border-radius: 14px;
+    width: 100%; max-width: 620px;
+    padding: 28px;
+    display: flex; flex-direction: column; gap: 16px;
+    max-height: 90vh;
+  }
+  .modal-title { font-family: 'Playfair Display', serif; font-size: 1.2rem; color: var(--rose); }
+  textarea {
+    background: rgba(253,247,242,0.06);
+    border: 1px solid rgba(200,112,106,0.25);
+    border-radius: 8px; color: var(--cream);
+    font-family: 'DM Sans', sans-serif; font-size: 0.9rem;
+    line-height: 1.7; padding: 14px; resize: vertical;
+    min-height: 220px; outline: none;
+  }
+  textarea:focus { border-color: var(--rose); }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+
+  /* ── TIPS ── */
+  #tips {
+    position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 20px; font-size: 0.68rem;
+    color: rgba(253,247,242,0.4); pointer-events: none; white-space: nowrap;
+  }
+  .tip-key { background: rgba(253,247,242,0.1); border-radius: 3px; padding: 1px 5px; font-size: 0.65rem; }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div id="topbar">
+  <div class="brand">Womaniya <span>Studio</span></div>
+  <div class="controls">
+
+    <div class="ctrl-group">
+      <span class="ctrl-label">Day</span>
+      <select id="day-select" onchange="changeDay(this.value)"></select>
+    </div>
+
+    <div class="ctrl-group">
+      <span class="ctrl-label">Size</span>
+      <input type="range" id="font-size" min="16" max="42" value="24" oninput="updateFontSize(this.value)">
+    </div>
+
+    <button class="btn btn-ghost" id="mirror-btn" onclick="toggleMirror()">⇄ Mirror</button>
+    <button class="btn btn-ghost" onclick="startCountdown()">▶ Count In</button>
+    <button class="btn btn-rose" onclick="openModal()">✎ Edit Script</button>
+
+    <!-- Record / Stop -->
+    <button class="btn btn-record" id="rec-btn" onclick="toggleRecording()">⏺ Record</button>
+
+  </div>
+</div>
+
+<!-- STAGE -->
+<div id="stage">
+  <video id="video" autoplay playsinline muted></video>
+  <audio id="audio-monitor" muted></audio>
+
+  <div id="no-cam">
+    <div class="icon">📷</div>
+    <div>Camera access needed<br>
+      <button class="btn btn-rose" style="margin-top:10px" onclick="startCamera()">Enable Camera</button>
+    </div>
+  </div>
+
+  <div id="day-badge">Day 1</div>
+
+  <!-- REC indicator -->
+  <div id="rec-indicator">
+    <div id="rec-dot"></div>
+    <span id="rec-timer">00:00</span>
+    <span style="color:var(--muted);font-size:0.65rem">REC</span>
+  </div>
+
+  <!-- Teleprompter -->
+  <div id="prompter-wrap">
+    <div id="prompter-fade"></div>
+    <div id="prompter-body">
+      <div id="script-text"></div>
+    </div>
+  </div>
+
+  <!-- Scroll -->
+  <div id="scroll-controls">
+    <button class="scroll-btn" onclick="scrollScript(-120)">▲</button>
+    <button class="scroll-btn" onclick="scrollScript(120)">▼</button>
+  </div>
+
+  <!-- Countdown -->
+  <div id="countdown-overlay">
+    <div id="countdown-num">3</div>
+    <div id="countdown-label">Get ready…</div>
+  </div>
+
+  <!-- Tips -->
+  <div id="tips">
+    <span><span class="tip-key">↑↓</span> Scroll</span>
+    <span><span class="tip-key">M</span> Mirror</span>
+    <span><span class="tip-key">Space</span> Count in</span>
+    <span><span class="tip-key">R</span> Record</span>
+  </div>
+</div>
+
+<!-- Saved toast -->
+<div id="toast">✅ Video saved!</div>
+
+<!-- Script editor modal -->
+<div id="modal-bg">
+  <div id="modal">
+    <div class="modal-title">Edit Script — <span id="modal-day-label">Day 1</span></div>
+    <textarea id="script-editor" placeholder="Type your script here…&#10;&#10;Keep it conversational. You've got this ✨"></textarea>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-rose" onclick="saveScript()">Save Script</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── STATE ──
+let currentDay    = 1;
+let mirrored      = false;
+let scripts       = {};
+let mediaRecorder = null;
+let recordedChunks = [];
+let recTimerInterval = null;
+let recSeconds    = 0;
+let cameraStream  = null;
+
+const TOTAL_DAYS = 90;
+
+const defaultScript = (day) =>
+  `Day ${day} — 90 Day LinkedIn Challenge\n\nHey everyone, welcome back!\n\nToday is Day ${day} and I'm so excited to share what I've been working on...\n\n[Add your key points here]\n\n1. ...\n2. ...\n3. ...\n\nIf this resonated with you, drop a comment below — I'd love to hear your thoughts.\n\nSee you tomorrow for Day ${day + 1}! ✨`;
+
+// ── INIT ──
+function init() {
+  const sel = document.getElementById('day-select');
+  for (let d = 1; d <= TOTAL_DAYS; d++) {
+    const opt = document.createElement('option');
+    opt.value = d;
+    opt.textContent = `Day ${d}`;
+    sel.appendChild(opt);
+  }
+  try {
+    const saved = localStorage.getItem('womaniya_scripts');
+    if (saved) scripts = JSON.parse(saved);
+  } catch(e) {}
+  renderScript();
+  startCamera();
+}
+
+// ── CAMERA ──
+function startCamera() {
+  const video = document.getElementById('video');
+  const noCam = document.getElementById('no-cam');
+
+  const constraints = {
+    audio: true,  // capture audio too for recording
+    video: {
+      facingMode: 'user',
+      width:  { ideal: 1920, min: 1280 },
+      height: { ideal: 1080, min: 720 },
+      frameRate: { ideal: 60, min: 30 },
+      aspectRatio: { ideal: 16 / 9 }
+    }
+  };
+
+  navigator.mediaDevices.getUserMedia(constraints)
+    .then(stream => {
+      cameraStream = stream;
+      video.srcObject = stream;
+      video.style.display = 'block';
+      noCam.style.display = 'none';
+    })
+    .catch(() => {
+      navigator.mediaDevices.getUserMedia({
+        audio: true,
+        video: { facingMode: 'user', width: 1280, height: 720 }
+      })
+      .then(stream => {
+        cameraStream = stream;
+        video.srcObject = stream;
+        video.style.display = 'block';
+        noCam.style.display = 'none';
+      })
+      .catch(() => {
+        document.getElementById('video').style.display = 'none';
+        noCam.style.display = 'flex';
+      });
+    });
+}
+
+// ── RECORDING ──
+function toggleRecording() {
+  if (mediaRecorder && mediaRecorder.state === 'recording') {
+    stopRecording();
+  } else {
+    startRecording();
+  }
+}
+
+function startRecording() {
+  if (!cameraStream) {
+    alert('Camera not ready yet. Please allow camera access first.');
+    return;
+  }
+
+  recordedChunks = [];
+  recSeconds = 0;
+
+  // Build a recording stream: video from camera + audio from microphone
+  // The video element is muted to prevent echo, but we record audio separately
+  const videoTracks = cameraStream.getVideoTracks();
+  const audioTracks = cameraStream.getAudioTracks();
+
+  if (audioTracks.length === 0) {
+    alert('No microphone detected. Please allow microphone access and refresh.');
+    return;
+  }
+
+  // Combine video + audio into a fresh stream for recording
+  const recordStream = new MediaStream([...videoTracks, ...audioTracks]);
+
+  const mimeType = getSupportedMime();
+  const options  = mimeType ? { mimeType } : {};
+
+  try {
+    mediaRecorder = new MediaRecorder(recordStream, options);
+  } catch(e) {
+    mediaRecorder = new MediaRecorder(recordStream);
+  }
+
+  mediaRecorder.ondataavailable = e => {
+    if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+  };
+
+  mediaRecorder.onstop = saveRecording;
+  mediaRecorder.start(1000);
+
+  // UI
+  document.getElementById('rec-btn').textContent  = '⏹ Stop';
+  document.getElementById('rec-btn').className    = 'btn btn-stop';
+  document.getElementById('rec-indicator').classList.add('visible');
+  updateRecTimer();
+  recTimerInterval = setInterval(() => { recSeconds++; updateRecTimer(); }, 1000);
+}
+
+function stopRecording() {
+  if (mediaRecorder) mediaRecorder.stop();
+  clearInterval(recTimerInterval);
+  document.getElementById('rec-btn').textContent = '⏺ Record';
+  document.getElementById('rec-btn').className   = 'btn btn-record';
+  document.getElementById('rec-indicator').classList.remove('visible');
+}
+
+function saveRecording() {
+  const mimeType = mediaRecorder.mimeType || 'video/webm';
+  const ext      = mimeType.includes('mp4') ? 'mp4' : 'webm';
+  const blob     = new Blob(recordedChunks, { type: mimeType });
+  const url      = URL.createObjectURL(blob);
+  const a        = document.createElement('a');
+  a.href         = url;
+  a.download     = `Womaniya-Day-${currentDay}.${ext}`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  const tip = ext === 'webm'
+    ? ' (open in Chrome or VLC if Windows Media Player has issues)'
+    : '';
+  showToast(`✅ Saved: Womaniya-Day-${currentDay}.${ext}${tip}`);
+}
+
+function getSupportedMime() {
+  // Prioritise MP4 with AAC audio — plays natively on Windows & Mac
+  // Fall back to webm only if MP4 not supported (Firefox)
+  const types = [
+    'video/mp4;codecs=avc1.42E01E,mp4a.40.2',  // H.264 + AAC
+    'video/mp4;codecs=h264,aac',
+    'video/mp4',
+    'video/webm;codecs=vp9,pcm',                // pcm = uncompressed, universal
+    'video/webm;codecs=vp8,pcm',
+    'video/webm;codecs=vp9,opus',
+    'video/webm;codecs=vp8,opus',
+    'video/webm',
+  ];
+  for (const t of types) {
+    if (MediaRecorder.isTypeSupported(t)) return t;
+  }
+  return '';
+}
+
+function updateRecTimer() {
+  const m = String(Math.floor(recSeconds / 60)).padStart(2, '0');
+  const s = String(recSeconds % 60).padStart(2, '0');
+  document.getElementById('rec-timer').textContent = `${m}:${s}`;
+}
+
+// ── TOAST ──
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 4000);
+}
+
+// ── DAY ──
+function changeDay(val) {
+  currentDay = parseInt(val);
+  document.getElementById('day-badge').textContent = `Day ${currentDay}`;
+  renderScript();
+}
+
+// ── SCRIPT ──
+function renderScript() {
+  const text = scripts[currentDay] || defaultScript(currentDay);
+  document.getElementById('script-text').textContent = text;
+  document.getElementById('prompter-body').scrollTop = 0;
+}
+
+function updateFontSize(val) {
+  document.getElementById('script-text').style.fontSize = val + 'px';
+}
+
+// ── MIRROR ──
+function toggleMirror() {
+  mirrored = !mirrored;
+  document.getElementById('video').classList.toggle('mirrored', mirrored);
+  document.getElementById('mirror-btn').classList.toggle('active', mirrored);
+}
+
+// ── SCROLL ──
+function scrollScript(amount) {
+  document.getElementById('prompter-body').scrollBy({ top: amount, behavior: 'smooth' });
+}
+
+// ── COUNTDOWN ──
+function startCountdown() {
+  const overlay = document.getElementById('countdown-overlay');
+  const num     = document.getElementById('countdown-num');
+  const label   = document.getElementById('countdown-label');
+  overlay.classList.add('visible');
+  let count = 3;
+  const tick = () => {
+    if (count > 0) {
+      num.textContent   = count;
+      label.textContent = count === 3 ? 'Get ready…' : count === 2 ? 'Almost…' : 'Go!';
+      count--;
+      setTimeout(tick, 1000);
+    } else {
+      overlay.classList.remove('visible');
+    }
+  };
+  tick();
+}
+
+// ── MODAL ──
+function openModal() {
+  document.getElementById('modal-day-label').textContent = `Day ${currentDay}`;
+  document.getElementById('script-editor').value = scripts[currentDay] || defaultScript(currentDay);
+  document.getElementById('modal-bg').classList.add('visible');
+}
+function closeModal() { document.getElementById('modal-bg').classList.remove('visible'); }
+function saveScript() {
+  const text = document.getElementById('script-editor').value.trim();
+  scripts[currentDay] = text || defaultScript(currentDay);
+  try { localStorage.setItem('womaniya_scripts', JSON.stringify(scripts)); } catch(e) {}
+  renderScript();
+  closeModal();
+}
+
+// ── KEYBOARD ──
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+  if (e.key === 'ArrowDown') scrollScript(100);
+  if (e.key === 'ArrowUp')   scrollScript(-100);
+  if (e.key === 'm' || e.key === 'M') toggleMirror();
+  if (e.key === 'r' || e.key === 'R') toggleRecording();
+  if (e.key === ' ') { e.preventDefault(); startCountdown(); }
+});
+
+document.getElementById('modal-bg').addEventListener('click', e => {
+  if (e.target === document.getElementById('modal-bg')) closeModal();
+});
+
+init();
+</script>
+</body>
+</html>
