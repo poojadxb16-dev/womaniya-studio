@@ -3,645 +3,742 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#180A0C">
 <title>Womaniya Studio — Free Online Teleprompter &amp; Video Recorder</title>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1/selfie_segmentation.js" crossorigin="anonymous"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap');
-
   :root {
-    --rose:    #C8706A;
-    --blush:   #F2DDD9;
-    --cream:   #FDF7F2;
-    --ink:     #2C1A1A;
-    --muted:   #9E7A76;
-    --overlay: rgba(28, 10, 10, 0.55);
-    --glass:   rgba(253, 247, 242, 0.13);
-    --glass-border: rgba(253, 247, 242, 0.22);
-    --red:     #e05555;
+    --record:#C92A2A; --record-h:#E03131; --on-record:#fff;
+    --green:#1D4425; --on-green:#B7F5C4;
+    --rose:#E08A85; --on-rose:#240D11;
+    --primary:#E7BCC0; --secondary:#FFB3AE;
+    --sec-container:#571D1C; --on-sec-container:#FFDAD7;
+    --bg:#180A0C; --dim:#14080A; --bright:#473436;
+    --c-lowest:#180A0C; --c-low:#241315; --c:#2B1B1D; --c-high:#372527; --c-highest:#442E31;
+    --on:#F9DCDE; --on-var:#DEC5C7; --outline:#9C8D8E; --outline-var:#564244;
+    --err-container:#93000A;
+    --r-sm:6px; --r-md:12px; --r-lg:16px; --r-xl:24px;
   }
-
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-
+  * { margin:0; padding:0; box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  html, body { height:100%; }
   body {
-    font-family: 'DM Sans', sans-serif;
-    background: #1a0d0d;
-    color: var(--cream);
-    height: 100vh;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
+    font-family:'DM Sans', sans-serif; font-size:14px; line-height:20px;
+    background:var(--bg); color:var(--on);
+    height:100vh; height:100dvh; overflow:hidden;
+    display:flex; flex-direction:column;
+    -webkit-font-smoothing:antialiased;
   }
+  ::selection { background:var(--rose); color:var(--on-rose); }
+  button, select, input, textarea { font-family:inherit; font-size:inherit; color:inherit; }
+  :focus-visible { outline:2px solid var(--secondary); outline-offset:2px; }
+
+  .ms {
+    font-family:'Material Symbols Outlined'; font-weight:normal; font-style:normal;
+    font-size:18px; line-height:1; letter-spacing:normal; text-transform:none;
+    display:inline-block; width:1em; height:1em; overflow:hidden; white-space:nowrap;
+    direction:ltr; vertical-align:middle; flex-shrink:0;
+    -webkit-font-feature-settings:'liga'; font-feature-settings:'liga';
+    -webkit-font-smoothing:antialiased; color:var(--primary);
+  }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    min-height:44px; padding:0 12px; border-radius:var(--r-md);
+    background:var(--c); border:1px solid rgba(86,66,68,.8); color:var(--on);
+    font-weight:500; cursor:pointer; white-space:nowrap;
+    transition:background-color .12s ease-out, border-color .12s ease-out;
+  }
+  .btn:hover:not(:disabled) { background:var(--c-high); }
+  .btn:disabled { opacity:.4; cursor:not-allowed; }
+  .btn.rose { background:var(--rose); border-color:var(--rose); color:var(--on-rose); font-weight:600; }
+  .btn.rose:hover:not(:disabled) { background:var(--secondary); }
+  .btn.rose .ms, .btn.record .ms { color:inherit; }
+  .btn.on { background:var(--green); border-color:rgba(183,245,196,.4); color:var(--on-green); font-weight:600; }
+  .btn.on .ms { color:var(--on-green); }
+  .btn.active { background:var(--sec-container); border-color:var(--rose); color:var(--on-sec-container); font-weight:600; }
+  .btn.active .ms { color:var(--on-sec-container); }
+  .btn.record {
+    min-height:48px; padding:0 24px; border-radius:999px; gap:10px;
+    background:var(--record); border-color:var(--record); color:var(--on-record);
+    font-weight:600; box-shadow:0 8px 20px rgba(0,0,0,.35);
+  }
+  .btn.record:hover:not(:disabled) { background:var(--record-h); }
+  .rec-dot { width:12px; height:12px; border-radius:50%; background:#fff; display:inline-block; }
+  .rec-sq  { width:13px; height:13px; border-radius:3px; background:#fff; display:inline-block; }
+  .btn.pill { border-radius:999px; }
+  .icon-btn {
+    display:inline-flex; align-items:center; justify-content:center;
+    width:32px; height:32px; border-radius:var(--r-sm); border:none; background:transparent;
+    color:var(--on-var); cursor:pointer;
+  }
+  .icon-btn:hover { background:var(--c-high); color:var(--on); }
+  .icon-btn .ms { font-size:16px; color:inherit; }
+  .round-btn {
+    display:inline-flex; align-items:center; justify-content:center;
+    width:44px; height:44px; border-radius:50%; cursor:pointer;
+    background:rgba(43,27,29,.88); border:1px solid var(--outline-var); color:var(--on);
+    backdrop-filter:blur(10px); box-shadow:0 8px 20px rgba(0,0,0,.35);
+  }
+  .round-btn:hover:not(:disabled) { background:var(--c-high); }
+  .round-btn:disabled { opacity:.4; cursor:not-allowed; }
+  .round-btn .ms { font-size:26px; color:var(--on); }
+
+  /* ── FIELDS ── */
+  .field {
+    display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 8px 0 12px;
+    border-radius:var(--r-md); background:var(--c); border:1px solid rgba(86,66,68,.8);
+  }
+  .field .lbl { color:var(--on-var); font-weight:500; }
+  .field select {
+    background:transparent; border:none; outline:none; cursor:pointer; font-weight:500;
+    max-width:160px; text-overflow:ellipsis; padding:8px 2px;
+  }
+  .field select:focus-visible { outline:2px solid var(--secondary); outline-offset:2px; border-radius:6px; }
+  select option { background:#2B1B1D; color:#F9DCDE; }
+  input[type=range] { width:72px; accent-color:var(--rose); cursor:pointer; background:transparent; }
 
   /* ── TOP BAR ── */
   #topbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 10px 20px;
-    background: rgba(28,10,10,0.92);
-    border-bottom: 1px solid rgba(200,112,106,0.25);
-    gap: 12px;
-    flex-shrink: 0;
-    z-index: 10;
-    flex-wrap: wrap;
+    display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+    padding:8px 16px; background:var(--c-lowest);
+    border-bottom:1px solid rgba(86,66,68,.4); flex-shrink:0; z-index:30;
   }
+  .brand-wrap { display:flex; align-items:center; gap:16px; min-width:0; }
+  .brand { font-family:'Playfair Display', serif; font-size:26px; line-height:32px; font-weight:600; letter-spacing:-.25px; white-space:nowrap; }
+  .brand .r { color:var(--rose); }
+  .brand em { font-style:italic; font-weight:400; }
 
-  .brand {
-    font-family: 'Playfair Display', serif;
-    font-size: 1rem;
-    color: var(--rose);
-    letter-spacing: 0.04em;
-    white-space: nowrap;
+  .steps {
+    display:flex; align-items:center; gap:8px; padding:4px 12px; border-radius:999px;
+    background:var(--c); border:1px solid rgba(86,66,68,.5);
   }
-  .brand span { color: var(--cream); font-style: italic; }
+  .step { display:inline-flex; align-items:center; gap:6px; font-weight:500; color:var(--on-var); }
+  .step .num {
+    display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px;
+    border-radius:50%; background:var(--c-high); color:var(--on); font-size:12px; font-weight:700;
+  }
+  .step.active { color:var(--secondary); }
+  .step.active .num { background:var(--rose); color:var(--on-rose); }
+  .step.ready { color:var(--secondary); font-weight:600; }
+  .step.ready .num { background:var(--record); color:#fff; }
+  .step.done { color:var(--on-green); }
+  .step.done .num { background:transparent; width:auto; height:auto; }
+  .step.done .num .ms { font-size:18px; color:var(--on-green); }
+  .steps .sep .ms { font-size:16px; color:var(--outline); }
 
-  .controls {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
+  /* ── TOOLBAR ── */
+  #toolbar {
+    display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:12px;
+    padding:8px 16px 10px; background:var(--c-lowest);
+    border-bottom:1px solid rgba(86,66,68,.6); flex-shrink:0; z-index:30;
   }
+  .grp { display:flex; flex-direction:column; gap:4px; }
+  .grp + .grp { padding-left:12px; border-left:1px solid rgba(86,66,68,.5); }
+  .grp-record { margin-left:auto; }
+  .grp-label { font-size:12px; line-height:16px; font-weight:600; letter-spacing:.6px; text-transform:uppercase; color:var(--on-var); padding:0 4px; }
+  .row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
 
-  .ctrl-group {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    background: var(--glass);
-    border: 1px solid var(--glass-border);
-    border-radius: 8px;
-    padding: 5px 10px;
+  /* ── REC BAR ── */
+  #rec-bar {
+    display:none; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+    padding:10px 16px; background:var(--c-lowest);
+    border-bottom:1px solid rgba(201,42,42,.5); flex-shrink:0; z-index:30;
   }
+  body.recording #rec-bar { display:flex; }
+  body.recording #topbar, body.recording #toolbar { display:none; }
+  .rec-pill {
+    display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 14px; border-radius:999px;
+    background:rgba(147,0,10,.7); border:1px solid var(--record);
+  }
+  .rec-pill .dot { width:12px; height:12px; border-radius:50%; background:var(--record-h); animation:pulse 1s ease-in-out infinite; }
+  .mono { font-family:'JetBrains Mono', monospace; font-size:14px; font-weight:600; letter-spacing:.5px; font-variant-numeric:tabular-nums; }
+  @keyframes pulse { 0%,100%{opacity:1; transform:scale(1)} 50%{opacity:.35; transform:scale(.85)} }
+  .rec-status { display:inline-flex; align-items:center; gap:4px; color:var(--on-green); }
+  .rec-status .ms { color:var(--on-green); }
 
-  .ctrl-label {
-    font-size: 0.68rem;
-    color: var(--muted);
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    white-space: nowrap;
-  }
-
-  select, input[type=range] {
-    background: transparent;
-    color: var(--cream);
-    border: none;
-    outline: none;
-    font-family: 'DM Sans', sans-serif;
-    font-size: 0.8rem;
-    cursor: pointer;
-  }
-  select option { background: #2c1010; }
-  input[type=range] { width: 70px; accent-color: var(--rose); }
-
-  .btn {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    padding: 6px 14px;
-    border-radius: 7px;
-    border: none;
-    cursor: pointer;
-    font-family: 'DM Sans', sans-serif;
-    font-size: 0.78rem;
-    font-weight: 500;
-    transition: all 0.18s;
-    white-space: nowrap;
-  }
-  .btn-rose  { background: var(--rose); color: white; }
-  .btn-rose:hover { background: #b55f59; }
-  .btn-ghost { background: var(--glass); color: var(--cream); border: 1px solid var(--glass-border); }
-  .btn-ghost:hover { background: rgba(200,112,106,0.18); }
-  .btn-ghost.active { background: rgba(200,112,106,0.3); border-color: var(--rose); color: var(--rose); }
-  .btn-record { background: var(--red); color: white; }
-  .btn-record:hover { background: #c44; }
-  .btn-stop   { background: #555; color: white; animation: pulse-border 1.2s infinite; }
-  .btn-auto   { background: rgba(100,160,100,0.25); color: #a5d6a7; border: 1px solid rgba(100,200,100,0.35); }
-  .btn-auto.running { background: rgba(100,200,100,0.35); border-color: #a5d6a7; color: #c8f0c8; animation: pulse-border 1.5s infinite; }
-  @keyframes pulse-border {
-    0%,100% { box-shadow: 0 0 0 0 rgba(224,85,85,0.5); }
-    50%      { box-shadow: 0 0 0 5px rgba(224,85,85,0); }
-  }
-
-  /* ── MAIN STAGE ── */
+  /* ── STAGE ── */
   #stage {
-    position: relative;
-    flex: 1;
-    overflow: hidden;
-    background: #0f0606;
+    position:relative; flex:1; min-height:0; overflow:hidden;
+    background:linear-gradient(180deg, var(--dim), var(--bg));
   }
+  body.recording #stage { box-shadow:inset 0 0 0 2px rgba(201,42,42,.5); }
+  #video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:1; }
+  #video.vbg-hidden { display:none; }
+  #video.mirrored { transform:scaleX(-1); }
+  #blur-canvas.vbg-visible { display:block !important; position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:1; }
+  #blur-canvas.vbg-visible.mirrored { transform:scaleX(-1); }
 
-  #video {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    image-rendering: crisp-edges;
-    z-index: 1;
+  /* Prompter panel — anchored to the top, near the webcam lens */
+  #prompter-panel {
+    position:absolute; top:12px; left:50%; transform:translateX(-50%);
+    width:min(860px, calc(100% - 32px)); z-index:3;
+    background:rgba(24,10,12,.82); border:1px solid rgba(86,66,68,.6); border-radius:var(--r-xl);
+    backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+    padding:12px 20px 6px; box-shadow:0 24px 48px rgba(0,0,0,.45);
   }
-  #video.vbg-hidden { display: none; }
-  #video.mirrored { transform: scaleX(-1); }
-  #blur-canvas.vbg-visible {
-    display: block !important;
-    position: absolute;
-    top: 0; left: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 1;
-  }
-  #blur-canvas.vbg-visible.mirrored { transform: scaleX(-1); }
-  /* ── REC INDICATOR ── */
-  #rec-indicator {
-    display: none;
-    position: absolute;
-    top: 16px;
-    right: 20px;
-    align-items: center;
-    gap: 7px;
-    background: rgba(20,5,5,0.7);
-    border: 1px solid rgba(224,85,85,0.5);
-    border-radius: 20px;
-    padding: 4px 12px;
-    font-size: 0.75rem;
-    color: #fff;
-    z-index: 8;
-    backdrop-filter: blur(4px);
-  }
-  #rec-indicator.visible { display: flex; }
-  #rec-dot {
-    width: 9px; height: 9px;
-    background: var(--red);
-    border-radius: 50%;
-    animation: blink 1s infinite;
-  }
-  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
-
-  /* ── TELEPROMPTER OVERLAY — full screen ── */
-  #prompter-wrap {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    pointer-events: none;
-    z-index: 3;
-  }
-  #prompter-fade { display: none; }
+  .pp-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:4px; }
+  .eyebrow { font-size:12px; line-height:16px; font-weight:600; letter-spacing:.6px; text-transform:uppercase; color:var(--rose); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #pp-status { font-size:12px; color:var(--on-var); white-space:nowrap; }
   #prompter-body {
-    flex: 1;
-    background: rgba(18, 5, 5, 0.50);
-    backdrop-filter: blur(1px);
-    -webkit-backdrop-filter: blur(1px);
-    overflow-y: auto;
-    padding: 80px 12% 100px;
-    pointer-events: all;
-    /* scroll-behavior: smooth; — disabled for auto scroll compatibility */
+    height:clamp(120px, 24vh, 230px); overflow-y:auto; scrollbar-width:thin; scrollbar-color:var(--rose) transparent;
+    -webkit-mask-image:linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 22px), transparent 100%);
+            mask-image:linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 22px), transparent 100%);
   }
-  #prompter-body::-webkit-scrollbar { width: 4px; }
-  #prompter-body::-webkit-scrollbar-track { background: transparent; }
-  #prompter-body::-webkit-scrollbar-thumb { background: var(--rose); border-radius: 2px; }
-
+  #prompter-body:focus-visible { outline-offset:-2px; border-radius:12px; }
   #script-text {
-    font-family: 'Playfair Display', serif;
-    color: #fff;
-    line-height: 1.95;
-    text-shadow: 0 2px 14px rgba(0,0,0,1), 0 0 40px rgba(0,0,0,0.8);
-    white-space: pre-wrap;
-    text-align: center;
-    width: 100%;
+    font-family:'DM Sans', sans-serif; font-weight:500; font-size:28px; line-height:1.5;
+    color:#fff; text-align:center; white-space:pre-wrap; padding:12px 4px 20vh;
+    text-shadow:0 1px 8px rgba(0,0,0,.6);
   }
 
-  /* ── DAY BADGE ── */
-  #day-badge {
-    position: absolute;
-    top: 16px; left: 20px;
-    background: var(--rose);
-    color: white;
-    font-family: 'Playfair Display', serif;
-    font-size: 0.85rem;
-    padding: 4px 14px;
-    border-radius: 20px;
-    letter-spacing: 0.05em;
-    pointer-events: none;
-  }
-
-  /* ── SCROLL CONTROLS ── */
   #scroll-controls {
-    position: absolute;
-    right: 16px;
-    top: 50%;
-    transform: translateY(-50%);
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    z-index: 10;
+    position:absolute; right:16px; top:50%; transform:translateY(-50%);
+    display:flex; flex-direction:column; gap:8px; z-index:4;
   }
-  .scroll-btn {
-    width: 40px; height: 40px;
-    border-radius: 50%;
-    background: var(--glass);
-    border: 1px solid var(--glass-border);
-    color: white;
-    font-size: 1.1rem;
-    cursor: pointer;
-    display: flex; align-items: center; justify-content: center;
-    transition: all 0.15s;
-    backdrop-filter: blur(4px);
-  }
-  .scroll-btn:hover { background: rgba(200,112,106,0.4); border-color: var(--rose); }
 
-  /* ── COUNTDOWN ── */
+  /* First-run / empty state */
+  #empty-state {
+    position:absolute; inset:0; z-index:2; display:flex; padding:24px; overflow-y:auto;
+  }
+  #stage.cam-on #empty-state { background:rgba(10,4,5,.62); backdrop-filter:blur(2px); }
+  #stage.has-prompter #empty-state { padding-top:calc(clamp(120px, 24vh, 230px) + 96px); }
+  .es-inner { margin:auto; width:min(672px, 100%); display:flex; flex-direction:column; gap:24px; }
+  .hint {
+    display:flex; align-items:flex-start; justify-content:space-between; gap:12px;
+    padding:12px 16px; border-radius:var(--r-lg); background:rgba(43,27,29,.92);
+    border:1px solid rgba(86,66,68,.7); backdrop-filter:blur(10px);
+  }
+  .hint .ic { display:flex; gap:12px; }
+  .hint .ms { font-size:22px; color:var(--rose); margin-top:1px; }
+  .hint p.t { font-weight:600; }
+  .hint p.b { color:var(--on-var); margin-top:4px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:16px; }
+  .card {
+    display:flex; flex-direction:column; justify-content:space-between; gap:16px;
+    padding:24px; border-radius:var(--r-xl); background:rgba(36,19,21,.95);
+    border:1px solid var(--outline-var); box-shadow:0 20px 40px rgba(0,0,0,.4);
+  }
+  .card.focus { border-color:rgba(224,138,133,.5); }
+  .card .eyebrow { display:block; margin-bottom:8px; color:var(--on-var); }
+  .card.focus .eyebrow { color:var(--rose); }
+  .card h2 { font-size:22px; line-height:28px; font-weight:600; letter-spacing:-.2px; text-wrap:balance; }
+  .card p { color:var(--on-var); margin-top:8px; text-wrap:pretty; }
+  .card p.err { color:#FFB4AB; background:rgba(147,0,10,.25); border:1px solid rgba(255,180,171,.3); border-radius:var(--r-md); padding:8px 12px; }
+  .card .btn { width:100%; min-height:48px; }
+  .card .top { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+  .card .top .eyebrow { margin:0; }
+  .pill-off { display:inline-flex; align-items:center; gap:4px; padding:1px 8px; border-radius:999px; background:var(--c-high); color:var(--on-var); font-size:12px; font-weight:600; }
+  .pill-off i { width:8px; height:8px; border-radius:50%; background:var(--outline); display:inline-block; }
+
+  /* Countdown */
   #countdown-overlay {
-    position: absolute; inset: 0;
-    background: rgba(15,6,6,0.75);
-    display: none; align-items: center; justify-content: center;
-    z-index: 20; flex-direction: column; gap: 8px;
+    position:absolute; inset:0; background:rgba(15,6,6,.75); display:none;
+    align-items:center; justify-content:center; z-index:20; flex-direction:column; gap:8px;
   }
-  #countdown-overlay.visible { display: flex; }
-  #countdown-num {
-    font-family: 'Playfair Display', serif;
-    font-size: 8rem; color: var(--rose); line-height: 1;
-    animation: pulse 1s ease-in-out infinite;
-  }
-  @keyframes pulse { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.08);opacity:0.85} }
-  #countdown-label { font-size: 0.9rem; color: var(--blush); letter-spacing: 0.12em; text-transform: uppercase; }
+  #countdown-overlay.visible { display:flex; }
+  #countdown-num { font-family:'Playfair Display', serif; font-size:8rem; color:var(--rose); line-height:1; animation:pop 1s ease-in-out infinite; }
+  @keyframes pop { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.08);opacity:.85} }
+  #countdown-label { color:var(--primary); letter-spacing:.12em; text-transform:uppercase; }
 
-  /* ── NO CAMERA ── */
-  #no-cam {
-    position: absolute; inset: 0;
-    display: flex; flex-direction: column;
-    align-items: center; justify-content: center;
-    gap: 16px; color: var(--muted); font-size: 0.9rem; text-align: center;
-  }
-  #no-cam .icon { font-size: 3rem; }
-
-  /* ── SAVED TOAST ── */
-  #toast {
-    display: none;
-    position: fixed;
-    bottom: 30px; left: 50%;
-    transform: translateX(-50%);
-    background: #1e3a1e;
-    border: 1px solid #4caf50;
-    color: #a5d6a7;
-    padding: 10px 22px;
-    border-radius: 10px;
-    font-size: 0.85rem;
-    z-index: 100;
-    white-space: nowrap;
-  }
-  #toast.show { display: block; animation: fadeup 0.3s ease; }
-  @keyframes fadeup { from{opacity:0;transform:translateX(-50%) translateY(10px)} to{opacity:1;transform:translateX(-50%) translateY(0)} }
-
-  /* ── MODAL ── */
-  #modal-bg {
-    display: none; position: fixed; inset: 0;
-    background: rgba(10,3,3,0.8); z-index: 50;
-    align-items: center; justify-content: center; padding: 20px;
-  }
-  #modal-bg.visible { display: flex; }
-  #modal {
-    background: #2c1212;
-    border: 1px solid rgba(200,112,106,0.3);
-    border-radius: 14px;
-    width: 100%; max-width: 620px;
-    padding: 28px;
-    display: flex; flex-direction: column; gap: 16px;
-    max-height: 90vh;
-  }
-  .modal-title { font-family: 'Playfair Display', serif; font-size: 1.2rem; color: var(--rose); }
-  textarea {
-    background: rgba(253,247,242,0.06);
-    border: 1px solid rgba(200,112,106,0.25);
-    border-radius: 8px; color: var(--cream);
-    font-family: 'DM Sans', sans-serif; font-size: 0.9rem;
-    line-height: 1.7; padding: 14px; resize: vertical;
-    min-height: 220px; outline: none;
-  }
-  textarea:focus { border-color: var(--rose); }
-  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
-
-  /* ── BACKGROUND PANEL ── */
+  /* ── BACKGROUND POPOVER ── */
   #bg-panel {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(10,3,3,0.85);
-    z-index: 60;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
+    position:absolute; top:12px; right:16px; z-index:30; width:min(384px, calc(100% - 32px));
+    max-height:calc(100% - 24px); overflow-y:auto; padding:16px; border-radius:var(--r-xl);
+    background:rgba(36,19,21,.96); border:1px solid var(--outline-var);
+    box-shadow:0 24px 48px rgba(0,0,0,.5); backdrop-filter:blur(12px);
   }
-  #bg-panel.visible { display: flex; }
-  #bg-modal {
-    background: #2c1212;
-    border: 1px solid rgba(200,112,106,0.3);
-    border-radius: 16px;
-    width: 100%;
-    max-width: 680px;
-    max-height: 90vh;
-    overflow-y: auto;
-    padding: 26px;
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
+  .panel-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding-bottom:12px; border-bottom:1px solid rgba(86,66,68,.5); }
+  .panel-head h2 { font-size:18px; line-height:24px; font-weight:600; }
+  .panel-head p { color:var(--on-var); }
+  .sec { margin-top:16px; }
+  .sec-title { display:block; font-size:12px; line-height:16px; font-weight:600; letter-spacing:.6px; text-transform:uppercase; color:var(--on-var); margin-bottom:8px; }
+  .seg { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
+  .seg .btn { padding:0 8px; }
+  .swatches { display:grid; grid-template-columns:repeat(auto-fill, minmax(52px, 1fr)); gap:8px; }
+  .bg-swatch { height:44px; border-radius:var(--r-md); cursor:pointer; border:2px solid var(--outline-var); transition:transform .15s, border-color .15s; }
+  .bg-swatch:hover { border-color:var(--rose); transform:scale(1.05); }
+  .bg-swatch.selected { border-color:var(--rose); box-shadow:0 0 0 2px rgba(224,138,133,.45); }
+  .upload { width:100%; justify-content:center; border-style:dashed; border-color:var(--outline); }
+  #vbg-status {
+    display:flex; align-items:center; gap:8px; margin-top:12px; padding:8px 12px; border-radius:var(--r-md);
+    background:rgba(29,68,37,.5); border:1px solid rgba(183,245,196,.3); color:var(--on-green);
   }
-  .bg-section-title {
-    font-family: 'Playfair Display', serif;
-    font-size: 0.8rem;
-    color: var(--muted);
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    margin-bottom: 8px;
-  }
-  .bg-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
-    gap: 8px;
-  }
-  .bg-swatch {
-    width: 100%;
-    aspect-ratio: 16/9;
-    border-radius: 8px;
-    cursor: pointer;
-    border: 2px solid transparent;
-    transition: all 0.18s;
-    position: relative;
-    overflow: hidden;
-  }
-  .bg-swatch:hover { transform: scale(1.05); }
-  .bg-swatch.selected { border-color: var(--rose); box-shadow: 0 0 0 2px rgba(200,112,106,0.4); }
-  .bg-swatch span {
-    position: absolute; inset: 0;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 0.6rem; color: rgba(255,255,255,0.7);
-    text-align: center; padding: 2px;
-  }
-  .upload-zone {
-    border: 2px dashed rgba(200,112,106,0.35);
-    border-radius: 10px;
-    padding: 20px;
-    text-align: center;
-    cursor: pointer;
-    color: var(--muted);
-    font-size: 0.85rem;
-    transition: all 0.2s;
-  }
-  .upload-zone:hover { border-color: var(--rose); color: var(--cream); background: rgba(200,112,106,0.08); }
-  .blur-row {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-  }
-  .blur-row label { font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
-  .blur-row input[type=range] { flex: 1; accent-color: var(--rose); }
-  #blur-val { font-size: 0.8rem; color: var(--cream); min-width: 28px; }
-  #bg-preview-strip {
-    width: 100%;
-    height: 90px;
-    border-radius: 10px;
-    border: 1px solid rgba(200,112,106,0.2);
-    position: relative;
-    overflow: hidden;
-    background: #111;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--muted);
-    font-size: 0.75rem;
-  }
-  #bg-preview-inner {
-    position: absolute;
-    inset: 0;
-    background-size: cover;
-    background-position: center;
-    transition: filter 0.3s;
-  }
+  #vbg-status .d { width:8px; height:8px; border-radius:50%; background:#4caf50; animation:pulse 1s infinite; }
+  #vbg-status .btn { margin-left:auto; min-height:32px; padding:0 10px; font-size:12px; }
+  .panel-foot { display:flex; justify-content:flex-end; margin-top:16px; padding-top:16px; border-top:1px solid rgba(86,66,68,.5); }
 
-  /* ── TIPS ── */
-  #tips {
-    position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
-    display: flex; gap: 20px; font-size: 0.68rem;
-    color: rgba(253,247,242,0.4); pointer-events: none; white-space: nowrap;
+  /* ── MODALS ── */
+  .modal-bg {
+    position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center; padding:20px;
+    background:rgba(0,0,0,.75); backdrop-filter:blur(4px);
   }
-  .tip-key { background: rgba(253,247,242,0.1); border-radius: 3px; padding: 1px 5px; font-size: 0.65rem; }
+  .modal {
+    width:100%; max-width:672px; max-height:92vh; max-height:92dvh; overflow-y:auto; padding:24px;
+    border-radius:var(--r-xl); background:rgba(36,19,21,.97); border:1px solid var(--outline-var);
+    box-shadow:0 30px 60px rgba(0,0,0,.6);
+  }
+  .modal.sm { max-width:512px; }
+  .modal-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:16px; }
+  .modal-head h2 { font-size:22px; line-height:28px; font-weight:600; letter-spacing:-.2px; }
+  .modal-head p { color:var(--on-var); margin-top:4px; }
+  .modal-head .btn { width:44px; padding:0; border-radius:50%; flex-shrink:0; }
+  .flabel { display:block; font-size:12px; line-height:16px; font-weight:600; letter-spacing:.6px; text-transform:uppercase; color:var(--on-var); margin-bottom:4px; }
+  .input, textarea {
+    width:100%; min-height:44px; padding:0 12px; border-radius:var(--r-md);
+    background:var(--c); border:1px solid var(--outline-var); color:var(--on); font-size:16px; line-height:24px;
+  }
+  .input:focus, textarea:focus { outline:2px solid var(--secondary); outline-offset:0; border-color:var(--rose); }
+  textarea { padding:12px; min-height:220px; resize:vertical; line-height:1.6; }
+  .name-row { display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px; margin-bottom:12px; }
+  .name-row > div:first-child { flex:1; min-width:220px; }
+  .modal-foot { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-top:12px; }
+  .modal-foot .meta { color:var(--on-var); font-variant-numeric:tabular-nums; }
+  .modal-foot .acts { display:flex; flex-wrap:wrap; gap:8px; }
+  .btn.ghost { background:transparent; border-color:transparent; color:var(--on-var); }
+  .btn.ghost:hover:not(:disabled) { background:var(--c); color:var(--on); }
+  .btn.danger { color:#FFB4AB; }
+  .kbd-list { border:1px solid rgba(86,66,68,.6); border-radius:var(--r-lg); background:rgba(43,27,29,.6); margin-bottom:16px; }
+  .kbd-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 16px; font-size:16px; line-height:24px; }
+  .kbd-row + .kbd-row { border-top:1px solid rgba(86,66,68,.4); }
+  .kbd-row .k { display:flex; gap:4px; }
+  kbd {
+    display:inline-flex; align-items:center; justify-content:center; min-width:36px; padding:2px 8px;
+    border-radius:var(--r-sm); background:var(--c-high); border:1px solid var(--outline-var);
+    font-family:'JetBrains Mono', monospace; font-size:14px; font-weight:600;
+  }
+  kbd.rec { background:rgba(201,42,42,.25); border-color:var(--record); }
+  .quick { color:var(--on-var); margin-bottom:16px; }
+  .quick li { margin:4px 0 4px 18px; }
+
+  /* ── TOAST ── */
+  #toast {
+    position:fixed; left:16px; bottom:16px; z-index:100; max-width:min(440px, calc(100% - 32px));
+    display:flex; align-items:center; gap:12px; padding:12px 16px; border-radius:var(--r-lg);
+    background:rgba(36,19,21,.96); border:1px solid rgba(183,245,196,.4);
+    backdrop-filter:blur(10px); box-shadow:0 20px 40px rgba(0,0,0,.5);
+    animation:fadeup .25s ease;
+  }
+  #toast > .ms { font-size:22px; color:var(--on-green); }
+  #toast .tt { font-weight:600; }
+  #toast .ts { color:var(--on-var); word-break:break-word; }
+  @keyframes fadeup { from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:none} }
+
+  /* ── MOBILE ── */
+  @media (max-width: 760px) {
+    #topbar { padding:6px 12px; }
+    .brand { font-size:21px; line-height:28px; }
+    .steps { display:none; }
+    #help-btn .lbl { display:none; }
+    #help-btn { width:44px; padding:0; border-radius:50%; }
+    #toolbar {
+      order:3; flex-wrap:nowrap; overflow-x:auto; align-items:center; gap:8px; justify-content:flex-start;
+      padding:8px 12px calc(8px + env(safe-area-inset-bottom)); border-bottom:none; border-top:1px solid rgba(86,66,68,.6);
+    }
+    #stage { order:2; }
+    .grp { flex-direction:row; flex-shrink:0; }
+    .grp + .grp { padding-left:0; border-left:none; }
+    .grp-label { display:none; }
+    .row { flex-wrap:nowrap; }
+    .grp-record { margin-left:0; order:-1; position:sticky; left:0; background:var(--c-lowest); padding-right:8px; z-index:2; }
+    #rec-bar { order:3; padding:10px 12px calc(10px + env(safe-area-inset-bottom)); border-bottom:none; border-top:1px solid rgba(201,42,42,.5); }
+    #rec-bar .brand, .rec-status { display:none; }
+    #prompter-panel { padding:10px 14px 4px; }
+    #bg-panel { top:auto; bottom:0; left:0; right:0; width:auto; max-height:75%; border-radius:var(--r-xl) var(--r-xl) 0 0; }
+    #scroll-controls { right:10px; top:auto; bottom:12px; transform:none; flex-direction:row; }
+    #toast { top:64px; bottom:auto; left:12px; right:12px; max-width:none; }
+    #stage.has-prompter #empty-state { padding-top:calc(clamp(120px, 24vh, 230px) + 80px); }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
 </style>
 </head>
 <body>
 
 <!-- TOP BAR -->
-<div id="topbar">
-  <div class="brand">Womaniya <span>Studio</span></div>
-  <div class="controls">
+<header id="topbar">
+  <div class="brand-wrap">
+    <h1 class="brand"><span class="r">Womaniya</span> <em>Studio</em></h1>
+    <nav class="steps" aria-label="Recording steps">
+      <span class="step" id="step1"><span class="num">1</span><span class="txt">Add your script</span></span>
+      <span class="sep" aria-hidden="true"><span class="ms">chevron_right</span></span>
+      <span class="step" id="step2"><span class="num">2</span><span class="txt">Check camera &amp; background</span></span>
+      <span class="sep" aria-hidden="true"><span class="ms">chevron_right</span></span>
+      <span class="step" id="step3"><span class="num">3</span><span class="txt">Record</span></span>
+    </nav>
+  </div>
+  <button class="btn pill" id="help-btn" onclick="openHelp()" title="Keyboard shortcuts &amp; help (?)" aria-label="Open keyboard shortcuts and help">
+    <span class="ms">help_outline</span><span class="lbl">Help</span>
+  </button>
+</header>
 
-    <div class="ctrl-group">
-      <span class="ctrl-label">Day</span>
-      <select id="day-select" onchange="changeDay(this.value)"></select>
+<!-- TOOLBAR -->
+<div id="toolbar" role="toolbar" aria-label="Studio controls">
+  <div class="grp grp-script">
+    <span class="grp-label">Script</span>
+    <div class="row">
+      <div class="field" title="Switch between your scripts">
+        <span class="ms" aria-hidden="true">description</span>
+        <select id="script-select" aria-label="Select script" onchange="onScriptSelect(this.value)"></select>
+        <button class="icon-btn" onclick="openModal(true)" title="Rename script" aria-label="Rename script"><span class="ms">drive_file_rename_outline</span></button>
+      </div>
+      <label class="field" title="Make the script text bigger or smaller">
+        <span class="lbl">Size</span>
+        <input type="range" id="font-size" min="18" max="48" step="2" value="28" oninput="updateFontSize(this.value)" aria-label="Script text size">
+      </label>
+      <div class="field" title="How fast the script scrolls on Auto Scroll">
+        <span class="lbl">Speed</span>
+        <select id="scroll-speed" aria-label="Auto scroll speed" onchange="updateAutoUI()">
+          <option value="0.3">1 — Slow</option>
+          <option value="0.6">2 — Steady</option>
+          <option value="1.0" selected>3 — Normal</option>
+          <option value="1.6">4 — Brisk</option>
+          <option value="2.4">5 — Fast</option>
+        </select>
+      </div>
+      <button class="btn" id="auto-btn" onclick="toggleAutoScroll()" title="Scroll the script automatically (A)" aria-pressed="false">
+        <span class="ms">fast_forward</span><span class="lbl">Auto Scroll</span>
+      </button>
+      <button class="btn" id="script-toggle-btn" onclick="toggleScript()" title="Hide or show the script on screen (H)" aria-pressed="false">
+        <span class="ms">visibility_off</span><span class="lbl">Hide Script</span>
+      </button>
+      <button class="btn rose" id="edit-btn" onclick="openModal()" title="Paste or edit your script">
+        <span class="ms">edit</span><span class="lbl">Edit Script</span>
+      </button>
     </div>
+  </div>
 
-    <div class="ctrl-group">
-      <span class="ctrl-label">Size</span>
-      <input type="range" id="font-size" min="16" max="42" value="24" oninput="updateFontSize(this.value)">
+  <div class="grp grp-camera">
+    <span class="grp-label">Camera</span>
+    <div class="row">
+      <button class="btn" id="mirror-btn" onclick="toggleMirror()" title="Flip the camera preview like a mirror (M)" aria-pressed="false">
+        <span class="ms">flip</span><span class="lbl">Mirror</span>
+      </button>
+      <button class="btn" id="bg-btn" onclick="toggleBgPanel()" title="Blur your room or choose a virtual background" aria-expanded="false">
+        <span class="ms">wallpaper</span><span class="lbl">Background</span>
+      </button>
     </div>
+  </div>
 
-    <button class="btn btn-ghost" id="mirror-btn" onclick="toggleMirror()">⇄ Mirror</button>
-    <button class="btn btn-ghost" id="script-toggle-btn" onclick="toggleScript()">🙈 Hide Script</button>
-    <button class="btn btn-ghost" onclick="startCountdown()">▶ Count In</button>
-
-    <!-- Auto scroll -->
-    <div class="ctrl-group">
-      <span class="ctrl-label">Speed</span>
-      <select id="scroll-speed" style="background:transparent;color:#FDF7F2;border:none;outline:none;font-size:0.8rem;cursor:pointer;">
-        <option value="0.3">1 — Slow</option>
-        <option value="0.6">2 — Easy</option>
-        <option value="1.0" selected>3 — Normal</option>
-        <option value="1.6">4 — Brisk</option>
-        <option value="2.4">5 — Fast</option>
-      </select>
+  <div class="grp grp-record">
+    <span class="grp-label">Record</span>
+    <div class="row">
+      <button class="btn" onclick="startCountdown()" title="Show a 3-2-1 countdown on screen (Space)">
+        <span class="ms">timer</span><span class="lbl">Count In</span>
+      </button>
+      <button class="btn record" id="rec-btn" onclick="toggleRecording()" title="Start recording (R)">
+        <span class="rec-dot" aria-hidden="true"></span><span class="lbl">Record</span>
+      </button>
     </div>
-    <button class="btn btn-auto" id="auto-btn" onclick="toggleAutoScroll()">⏩ Auto Scroll</button>
+  </div>
+</div>
 
-    <button class="btn btn-ghost" onclick="openBgPanel()">🎨 Background</button>
-    <button class="btn btn-rose" onclick="openModal()">✎ Edit Script</button>
-
-    <!-- Record / Stop -->
-    <button class="btn btn-record" id="rec-btn" onclick="toggleRecording()">⏺ Record</button>
-
+<!-- RECORDING BAR -->
+<div id="rec-bar" role="toolbar" aria-label="Recording controls">
+  <div class="brand-wrap">
+    <h1 class="brand"><span class="r">Womaniya</span> <em>Studio</em></h1>
+    <div class="rec-pill" role="status" aria-live="off"><span class="dot"></span><span class="mono" id="rec-timer">REC 00:00</span></div>
+    <span class="rec-status" id="rec-scroll-status"></span>
+  </div>
+  <div class="row">
+    <button class="btn" id="auto-btn-rec" onclick="toggleAutoScroll()" aria-pressed="false" title="Pause or resume auto scroll (A)">
+      <span class="ms">fast_forward</span><span class="lbl">Auto Scroll</span>
+    </button>
+    <button class="btn" id="script-toggle-btn-rec" onclick="toggleScript()" title="Hide or show the script (H)">
+      <span class="ms">visibility_off</span><span class="lbl">Hide Script</span>
+    </button>
+    <button class="btn record" onclick="toggleRecording()" title="Stop recording and save your video (R)">
+      <span class="rec-sq" aria-hidden="true"></span><span class="lbl">Stop Recording</span>
+    </button>
   </div>
 </div>
 
 <!-- STAGE -->
-<div id="stage">
+<main id="stage">
   <video id="video" autoplay playsinline muted></video>
   <canvas id="blur-canvas" style="display:none;"></canvas>
-  <audio id="audio-monitor" muted></audio>
 
-  <div id="no-cam">
-    <div class="icon">📷</div>
-    <div>Camera access needed<br>
-      <button class="btn btn-rose" style="margin-top:10px" onclick="startCamera()">Enable Camera</button>
+  <!-- First-run / setup cards -->
+  <div id="empty-state" hidden>
+    <div class="es-inner">
+      <aside class="hint" id="how-hint" aria-label="How it works" hidden>
+        <div class="ic">
+          <span class="ms" aria-hidden="true">lightbulb</span>
+          <div>
+            <p class="t">How Womaniya Studio works</p>
+            <p class="b">Your script scrolls near the top of the screen, right below your webcam lens, so you keep natural eye contact. Everything is recorded locally in your browser &mdash; nothing is uploaded.</p>
+          </div>
+        </div>
+        <button class="btn ghost" style="width:44px;padding:0;border-radius:50%" onclick="dismissHint()" aria-label="Dismiss this hint" title="Dismiss"><span class="ms" style="color:inherit">close</span></button>
+      </aside>
+      <div class="cards">
+        <section class="card focus" id="card-script">
+          <div>
+            <span class="eyebrow">Step 1 · Script</span>
+            <h2>Paste your script to get started</h2>
+            <p>Add talking points or a full script. You can change the text size and scroll speed, and save as many scripts as you like.</p>
+          </div>
+          <button class="btn rose" onclick="openModal()"><span class="ms">edit_note</span><span class="lbl">Paste or Write Script</span></button>
+        </section>
+        <section class="card" id="card-camera">
+          <div>
+            <div class="top"><span class="eyebrow">Step 2 · Camera</span><span class="pill-off"><i></i>Off</span></div>
+            <h2>Camera is not enabled</h2>
+            <p>We need camera and microphone access so you can check your framing and record video right in your browser.</p>
+            <p class="err" id="cam-error" role="alert" hidden></p>
+          </div>
+          <button class="btn" id="enable-cam-btn" onclick="startCamera()"><span class="ms" style="color:var(--rose)">videocam</span><span class="lbl">Enable Camera</span></button>
+        </section>
+      </div>
     </div>
-  </div>
-
-  <div id="day-badge">Day 1</div>
-
-  <!-- REC indicator -->
-  <div id="rec-indicator">
-    <div id="rec-dot"></div>
-    <span id="rec-timer">00:00</span>
-    <span style="color:var(--muted);font-size:0.65rem">REC</span>
   </div>
 
   <!-- Teleprompter -->
-  <div id="prompter-wrap">
-    <div id="prompter-fade"></div>
-    <div id="prompter-body">
-      <div id="script-text"></div>
+  <section id="prompter-panel" aria-label="Teleprompter script" hidden>
+    <div class="pp-head">
+      <span class="eyebrow" id="pp-label">Eye-level prompter</span>
+      <span class="mono" id="pp-status">Manual scroll</span>
     </div>
+    <div id="prompter-body" tabindex="0" aria-label="Script text, scrollable"><div id="script-text"></div></div>
+  </section>
+
+  <div id="scroll-controls" aria-label="Manual scroll controls" hidden>
+    <button class="round-btn" id="scroll-up" onclick="scrollScript(-90)" title="Scroll script up (↑)" aria-label="Scroll script up"><span class="ms">arrow_drop_up</span></button>
+    <button class="round-btn" id="scroll-down" onclick="scrollScript(90)" title="Scroll script down (↓)" aria-label="Scroll script down"><span class="ms">arrow_drop_down</span></button>
   </div>
 
-  <!-- Scroll -->
-  <div id="scroll-controls">
-    <button class="scroll-btn" onclick="scrollScript(-120)">▲</button>
-    <button class="scroll-btn" onclick="scrollScript(120)">▼</button>
-  </div>
+  <!-- Background picker -->
+  <aside id="bg-panel" role="dialog" aria-label="Camera background" hidden>
+    <div class="panel-head">
+      <div>
+        <h2>Camera Background</h2>
+        <p>Blur your room or pick a backdrop. AI keeps you in front.</p>
+      </div>
+      <button class="btn" style="width:44px;padding:0;border-radius:50%;flex-shrink:0" onclick="closeBgPanel()" aria-label="Close background picker"><span class="ms">close</span></button>
+    </div>
 
-  <!-- Countdown -->
+    <div id="vbg-status" hidden>
+      <span class="d"></span><span>Virtual background active</span>
+      <button class="btn" onclick="stopVirtualBg()">Turn Off</button>
+    </div>
+
+    <div class="sec">
+      <span class="sec-title">Camera Blur</span>
+      <div class="seg">
+        <button class="btn" data-blur="none" onclick="setBlur('none')">None</button>
+        <button class="btn" data-blur="soft" onclick="setBlur('soft')">Soft Blur</button>
+        <button class="btn" data-blur="strong" onclick="setBlur('strong')">Strong</button>
+      </div>
+    </div>
+    <div class="sec">
+      <span class="sec-title">Solid Colours</span>
+      <div class="swatches" id="solid-grid"></div>
+    </div>
+    <div class="sec">
+      <span class="sec-title">Gradients</span>
+      <div class="swatches" id="gradient-grid"></div>
+    </div>
+    <div class="sec">
+      <span class="sec-title">Custom Image</span>
+      <button class="btn upload" id="upload-zone" onclick="document.getElementById('bg-upload').click()"><span class="ms" style="color:var(--rose)">upload</span><span class="lbl">Upload Background Photo</span></button>
+      <input type="file" id="bg-upload" accept="image/*" style="display:none" onchange="handleBgUpload(event)">
+    </div>
+    <div class="panel-foot"><button class="btn rose" onclick="closeBgPanel()">Done</button></div>
+  </aside>
+
   <div id="countdown-overlay">
     <div id="countdown-num">3</div>
     <div id="countdown-label">Get ready…</div>
   </div>
+</main>
 
-  <!-- Tips -->
-  <div id="tips">
-    <span><span class="tip-key">↑↓</span> Scroll</span>
-    <span><span class="tip-key">A</span> Auto Scroll</span>
-    <span><span class="tip-key">H</span> Hide/Show Script</span>
-    <span><span class="tip-key">M</span> Mirror</span>
-    <span><span class="tip-key">Space</span> Count in</span>
-    <span><span class="tip-key">R</span> Record</span>
-  </div>
+<!-- Toast -->
+<div id="toast" role="status" aria-live="polite" hidden>
+  <span class="ms" id="toast-icon" aria-hidden="true">check_circle</span>
+  <div><div class="tt" id="toast-title"></div><div class="ts" id="toast-sub" hidden></div></div>
+  <button class="icon-btn" onclick="hideToast()" aria-label="Dismiss"><span class="ms">close</span></button>
 </div>
 
-<!-- Saved toast -->
-<div id="toast">✅ Video saved!</div>
-
-<!-- Background Panel -->
-<div id="bg-panel">
-  <div id="bg-modal">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
-      <div class="modal-title">🎨 Virtual Background</div>
-      <button class="btn btn-ghost" onclick="closeBgPanel()">✕ Close</button>
-    </div>
-    <div style="font-size:0.75rem;color:var(--muted);margin-bottom:6px;">AI detects you and places your chosen background behind you.</div>
-
-    <div id="vbg-status" style="display:none;background:rgba(100,200,100,0.12);border:1px solid rgba(100,200,100,0.3);border-radius:8px;padding:9px 14px;font-size:0.8rem;color:#a5d6a7;align-items:center;gap:8px;">
-      <span style="width:8px;height:8px;border-radius:50%;background:#4caf50;display:inline-block;animation:blink 1s infinite;"></span>
-      <span>Virtual background active</span>
-      <button class="btn btn-ghost" onclick="stopVirtualBg()" style="margin-left:auto;font-size:0.72rem;padding:3px 10px;">✕ Turn Off</button>
-    </div>
-
-    <!-- Blur -->
-    <div style="background:rgba(200,112,106,0.08);border:1px solid rgba(200,112,106,0.2);border-radius:10px;padding:14px;">
-      <div class="bg-section-title" style="color:var(--rose);">✨ Blur My Background</div>
-      <div style="font-size:0.73rem;color:var(--muted);margin-bottom:10px;">Keeps you sharp, blurs whatever is behind you.</div>
-      <div class="blur-row" style="margin-bottom:10px;">
-        <label style="font-size:0.75rem;color:var(--muted);">Subtle</label>
-        <input type="range" id="bg-blur-level" min="2" max="25" value="12" oninput="document.getElementById('bg-blur-val').textContent=this.value+'px'">
-        <label style="font-size:0.75rem;color:var(--muted);">Strong</label>
-        <span id="bg-blur-val" style="font-size:0.78rem;color:var(--cream);min-width:32px;">12px</span>
+<!-- Edit script modal -->
+<div class="modal-bg" id="modal-bg" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="edit-title">
+    <div class="modal-head">
+      <div>
+        <h2 id="edit-title">Edit Script</h2>
+        <p>Name your script and paste your talking points. Leave blank lines for natural pauses.</p>
       </div>
-      <button class="btn btn-rose" onclick="applyVirtualBg('blur', null)" style="width:100%;">🔵 Apply Background Blur</button>
+      <button class="btn" onclick="closeModal()" aria-label="Close"><span class="ms">close</span></button>
     </div>
-
-    <!-- Solid colours -->
-    <div>
-      <div class="bg-section-title">Solid Colours</div>
-      <div class="bg-grid" id="solid-grid"></div>
-    </div>
-
-    <!-- Gradients -->
-    <div>
-      <div class="bg-section-title">Gradients</div>
-      <div class="bg-grid" id="gradient-grid"></div>
-    </div>
-
-    <!-- Upload -->
-    <div>
-      <div class="bg-section-title">Upload Your Image</div>
-      <div class="upload-zone" id="upload-zone" onclick="document.getElementById('bg-upload').click()">
-        📁 Click to upload a photo<br>
-        <span style="font-size:0.72rem;color:rgba(253,247,242,0.4)">JPG or PNG, landscape recommended</span>
+    <div class="name-row">
+      <div>
+        <label class="flabel" for="edit-name">Script name</label>
+        <input class="input" id="edit-name" type="text" maxlength="60" placeholder="e.g. Welcome intro">
       </div>
-      <input type="file" id="bg-upload" accept="image/*" style="display:none" onchange="handleBgUpload(event)">
+      <button class="btn" onclick="newScriptFromEditor()"><span class="ms" style="color:var(--rose)">add</span><span class="lbl">New Script</span></button>
     </div>
-
-    <div style="display:flex;gap:10px;justify-content:flex-end;">
-      <button class="btn btn-ghost" onclick="stopVirtualBg()">✕ Remove Background</button>
+    <label class="flabel" for="script-editor">Script</label>
+    <textarea id="script-editor" placeholder="Type or paste your script here…&#10;&#10;Keep it conversational. You've got this ✨" oninput="updateEditorMeta()"></textarea>
+    <div class="modal-foot">
+      <span class="meta" id="editor-meta"></span>
+      <div class="acts">
+        <button class="btn ghost danger" id="delete-btn" onclick="deleteScript()"><span class="ms" style="color:inherit">delete</span><span class="lbl">Delete</span></button>
+        <button class="btn ghost" onclick="clearEditor()">Clear</button>
+        <button class="btn" onclick="closeModal()">Cancel</button>
+        <button class="btn rose" onclick="saveScript()"><span class="ms">check</span><span class="lbl">Save Script</span></button>
+      </div>
     </div>
   </div>
 </div>
 
-<!-- Script editor modal -->
-<div id="modal-bg">
-  <div id="modal">
-    <div class="modal-title">Edit Script — <span id="modal-day-label">Day 1</span></div>
-    <textarea id="script-editor" placeholder="Type your script here…&#10;&#10;Keep it conversational. You've got this ✨"></textarea>
-    <div class="modal-actions">
-      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
-      <button class="btn btn-rose" onclick="saveScript()">Save Script</button>
+<!-- Help modal -->
+<div class="modal-bg" id="help-bg" hidden>
+  <div class="modal sm" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="modal-head">
+      <div>
+        <h2 id="help-title">Keyboard Shortcuts &amp; Quick Guide</h2>
+        <p>Control your teleprompter without touching the mouse.</p>
+      </div>
+      <button class="btn" onclick="closeHelp()" aria-label="Close"><span class="ms">close</span></button>
     </div>
+    <div class="kbd-list">
+      <div class="kbd-row"><span>Scroll script up or down</span><span class="k"><kbd>↑</kbd><kbd>↓</kbd></span></div>
+      <div class="kbd-row"><span>Toggle Auto Scroll</span><span class="k"><kbd>A</kbd></span></div>
+      <div class="kbd-row"><span>Hide or show script</span><span class="k"><kbd>H</kbd></span></div>
+      <div class="kbd-row"><span>Mirror camera preview</span><span class="k"><kbd>M</kbd></span></div>
+      <div class="kbd-row"><span>Start 3-2-1 Count In</span><span class="k"><kbd>Space</kbd></span></div>
+      <div class="kbd-row"><span style="font-weight:600">Start or stop recording</span><span class="k"><kbd class="rec">R</kbd></span></div>
+      <div class="kbd-row"><span>Open this help</span><span class="k"><kbd>?</kbd></span></div>
+    </div>
+    <ol class="quick">
+      <li><strong>Add your script</strong> with Edit Script.</li>
+      <li><strong>Enable your camera</strong> and, if you like, blur or replace your background.</li>
+      <li><strong>Press Record.</strong> When you stop, your video downloads straight to your device.</li>
+    </ol>
+    <p class="quick">Your scripts are saved only in this browser, and your video is recorded locally &mdash; nothing is uploaded.</p>
+    <div style="display:flex;justify-content:flex-end"><button class="btn rose" onclick="closeHelp()" style="padding:0 24px">Got it</button></div>
   </div>
 </div>
 
 <script>
+const $ = id => document.getElementById(id);
+
 // ── STATE ──
-let currentDay    = 1;
-let mirrored      = false;
-let scripts       = {};
+const LS_TEXTS = 'womaniya_scripts', LS_LIST = 'womaniya_script_list', LS_CUR = 'womaniya_current_script', LS_HINT = 'womaniya_hint_dismissed';
+let scripts = {};          // id -> script text
+let scriptList = [];       // [{ id, name }]
+let currentId = '1';
+let mirrored = false;
+let scriptHidden = false;
+let cameraStream = null;
+let cameraOn = false;
+let cameraBusy = false;
+let cameraError = '';
 let mediaRecorder = null;
 let recordedChunks = [];
 let recTimerInterval = null;
-let recSeconds    = 0;
-let cameraStream     = null;
-let autoScrolling    = false;
-let currentBg        = null;
-// virtual bg state managed in JS section below   // { type: 'color'|'gradient'|'image', value: '...' }
-let currentBlur      = 0;
-let pendingBg        = null;
-let pendingBlur      = 0;
-let autoScrollRAF    = null;
-let autoScrollPos    = 0;
+let recSeconds = 0;
+let countingDown = false;
+let autoScrollRAF = null;
+let autoScrollPos = 0;
+let hintDismissed = false;
+let toastTimer = null;
+let lastFocus = null;
 
-const TOTAL_DAYS = 90;
-
-const defaultScript = (day) =>
-  `Day ${day}\n\nHi everyone, welcome!\n\nToday I want to talk about...\n\n[Click ✎ Edit Script and paste your own script here]\n\n1. ...\n2. ...\n3. ...\n\nThanks for watching — see you next time! ✨`;
+const hasScript   = () => !!(scripts[currentId] || '').trim();
+const curName     = () => (scriptList.find(s => s.id === currentId) || {}).name || 'Script';
+const isRecording = () => !!(mediaRecorder && mediaRecorder.state === 'recording');
 
 // ── INIT ──
 function init() {
-  const sel = document.getElementById('day-select');
-  for (let d = 1; d <= TOTAL_DAYS; d++) {
-    const opt = document.createElement('option');
-    opt.value = d;
-    opt.textContent = `Day ${d}`;
-    sel.appendChild(opt);
-  }
-  try {
-    const saved = localStorage.getItem('womaniya_scripts');
-    if (saved) scripts = JSON.parse(saved);
-  } catch(e) {}
-  renderScript();
-  startCamera();
+  try { hintDismissed = localStorage.getItem(LS_HINT) === '1'; } catch(e) {}
+  loadScripts();
+  buildScriptSelect();
   buildBgGrids();
+  if (window.innerWidth < 760) { $('font-size').value = 22; }
+  updateFontSize($('font-size').value);
+  renderScript();
+  maybeAutoStartCamera();
+}
+
+function loadScripts() {
+  let texts = {}, list = null, cur = null;
+  try { texts = JSON.parse(localStorage.getItem(LS_TEXTS) || '{}') || {}; } catch(e) { texts = {}; }
+  try { list  = JSON.parse(localStorage.getItem(LS_LIST) || 'null'); } catch(e) { list = null; }
+  try { cur   = localStorage.getItem(LS_CUR); } catch(e) {}
+  if (!Array.isArray(list) || !list.length) {
+    const ids = Object.keys(texts).filter(k => (texts[k] || '').trim()).sort((a, b) => a - b);
+    if (!ids.includes('1')) ids.unshift('1');
+    list = ids.map(id => ({ id, name: 'Script ' + id }));
+  }
+  scripts = texts;
+  scriptList = list;
+  currentId = list.some(s => s.id === cur) ? cur : list[0].id;
+}
+
+function persist() {
+  try {
+    localStorage.setItem(LS_TEXTS, JSON.stringify(scripts));
+    localStorage.setItem(LS_LIST, JSON.stringify(scriptList));
+    localStorage.setItem(LS_CUR, currentId);
+  } catch(e) {}
 }
 
 // ── CAMERA ──
+async function maybeAutoStartCamera() {
+  try {
+    if (navigator.permissions && navigator.permissions.query) {
+      const p = await navigator.permissions.query({ name: 'camera' });
+      if (p.state === 'granted') { startCamera(); return; }
+    }
+  } catch(e) {}
+  updateUI();
+}
+
+function camErrorMessage(err) {
+  const n = err && err.name;
+  if (n === 'NotAllowedError' || n === 'SecurityError') return 'Camera access was blocked. Click the camera icon in your browser’s address bar, choose Allow, then press Enable Camera again.';
+  if (n === 'NotFoundError' || n === 'OverconstrainedError') return 'No camera was found. Plug one in, then try again.';
+  if (n === 'NotReadableError') return 'Another app is using your camera. Close it, then try again.';
+  return 'We couldn’t start your camera. Check your browser permissions and try again.';
+}
+
+function onCameraReady(stream) {
+  cameraStream = stream;
+  cameraOn = true;
+  cameraBusy = false;
+  cameraError = '';
+  const video = $('video');
+  video.srcObject = stream;
+  video.style.display = 'block';
+  stream.getVideoTracks().forEach(t => t.addEventListener('ended', () => { cameraOn = false; cameraStream = null; updateUI(); }));
+  updateUI();
+}
+
+function onCameraFailed(err) {
+  cameraOn = false;
+  cameraBusy = false;
+  cameraError = camErrorMessage(err);
+  $('video').style.display = 'none';
+  updateUI();
+}
+
 function startCamera() {
-  const video = document.getElementById('video');
-  const noCam = document.getElementById('no-cam');
+  if (cameraBusy) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    cameraError = 'Your browser can’t access a camera here. Open this page over https in Chrome, Edge or Safari.';
+    updateUI();
+    return;
+  }
+  cameraBusy = true;
+  cameraError = '';
+  updateUI();
 
   const constraints = {
-    audio: true,  // capture audio too for recording
+    audio: true,
     video: {
       facingMode: 'user',
       width:  { ideal: 1920, min: 1280 },
@@ -652,262 +749,350 @@ function startCamera() {
   };
 
   navigator.mediaDevices.getUserMedia(constraints)
-    .then(stream => {
-      cameraStream = stream;
-      video.srcObject = stream;
-      video.style.display = 'block';
-      noCam.style.display = 'none';
-    })
+    .then(onCameraReady)
     .catch(() => {
-      navigator.mediaDevices.getUserMedia({
-        audio: true,
-        video: { facingMode: 'user', width: 1280, height: 720 }
-      })
-      .then(stream => {
-        cameraStream = stream;
-        video.srcObject = stream;
-        video.style.display = 'block';
-        noCam.style.display = 'none';
-      })
-      .catch(() => {
-        document.getElementById('video').style.display = 'none';
-        noCam.style.display = 'flex';
-      });
+      navigator.mediaDevices.getUserMedia({ audio: true, video: { facingMode: 'user', width: 1280, height: 720 } })
+        .then(onCameraReady)
+        .catch(onCameraFailed);
     });
 }
 
 // ── RECORDING ──
 function toggleRecording() {
-  if (mediaRecorder && mediaRecorder.state === 'recording') {
-    stopRecording();
-  } else {
-    startRecording();
-  }
+  if (isRecording()) stopRecording(); else startRecording();
 }
 
 function startRecording() {
   if (!cameraStream) {
-    alert('Camera not ready yet. Please allow camera access first.');
+    showToast('Turn on your camera first', 'Press Enable Camera and allow access, then hit Record.', 'videocam_off');
+    startCamera();
+    return;
+  }
+  const audioTracks = cameraStream.getAudioTracks();
+  if (audioTracks.length === 0) {
+    showToast('No microphone found', 'Allow microphone access in your browser, then refresh the page.', 'mic_off');
     return;
   }
 
   recordedChunks = [];
   recSeconds = 0;
-
-  const audioTracks = cameraStream.getAudioTracks();
-  if (audioTracks.length === 0) {
-    alert('No microphone detected. Please allow microphone access and refresh.');
-    return;
-  }
+  closeBgPanel();
 
   let recordStream;
   if (vbgActive) {
-    // Capture from the processed canvas (has virtual background) + mic
-    const canvas = document.getElementById('blur-canvas');
-    const canvasStream = canvas.captureStream(30);
+    const canvasStream = $('blur-canvas').captureStream(30);
     recordStream = new MediaStream([...canvasStream.getVideoTracks(), ...audioTracks]);
   } else {
-    // Normal camera + audio
-    const videoTracks = cameraStream.getVideoTracks();
-    recordStream = new MediaStream([...videoTracks, ...audioTracks]);
+    recordStream = new MediaStream([...cameraStream.getVideoTracks(), ...audioTracks]);
   }
 
   const mimeType = getSupportedMime();
-  const options  = mimeType ? { mimeType } : {};
-
   try {
-    mediaRecorder = new MediaRecorder(recordStream, options);
+    mediaRecorder = new MediaRecorder(recordStream, mimeType ? { mimeType } : {});
   } catch(e) {
     mediaRecorder = new MediaRecorder(recordStream);
   }
-
-  mediaRecorder.ondataavailable = e => {
-    if (e.data && e.data.size > 0) recordedChunks.push(e.data);
-  };
-
+  mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) recordedChunks.push(e.data); };
   mediaRecorder.onstop = saveRecording;
   mediaRecorder.start(1000);
 
-  // UI
-  document.getElementById('rec-btn').textContent  = '⏹ Stop';
-  document.getElementById('rec-btn').className    = 'btn btn-stop';
-  document.getElementById('rec-indicator').classList.add('visible');
   updateRecTimer();
   recTimerInterval = setInterval(() => { recSeconds++; updateRecTimer(); }, 1000);
+  hideToast();
+  updateUI();
 }
 
 function stopRecording() {
-  if (mediaRecorder) mediaRecorder.stop();
+  if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
   clearInterval(recTimerInterval);
-  document.getElementById('rec-btn').textContent = '⏺ Record';
-  document.getElementById('rec-btn').className   = 'btn btn-record';
-  document.getElementById('rec-indicator').classList.remove('visible');
+  updateUI();
 }
 
 function saveRecording() {
   const mimeType = mediaRecorder.mimeType || 'video/webm';
-  const ext      = mimeType.includes('mp4') ? 'mp4' : 'webm';
-  const blob     = new Blob(recordedChunks, { type: mimeType });
-  const url      = URL.createObjectURL(blob);
-  const a        = document.createElement('a');
-  a.href         = url;
-  a.download     = `Teleprompter-Day-${currentDay}.${ext}`;
+  const ext  = mimeType.includes('mp4') ? 'mp4' : 'webm';
+  const blob = new Blob(recordedChunks, { type: mimeType });
+  const url  = URL.createObjectURL(blob);
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  const stamp = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
+  const slug  = curName().replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'Recording';
+  const file  = `${slug}-${stamp}.${ext}`;
+  const a = document.createElement('a');
+  a.href = url; a.download = file;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
-  const tip = ext === 'webm'
-    ? ' (open in Chrome or VLC if Windows Media Player has issues)'
-    : '';
-  showToast(`✅ Saved: Teleprompter-Day-${currentDay}.${ext}${tip}`);
+  const tip = ext === 'webm' ? ' If Windows Media Player can’t play it, open it in Chrome or VLC.' : '';
+  showToast('Video saved', `${file} was downloaded to your device.${tip}`, 'check_circle', 9000);
 }
 
 function getSupportedMime() {
-  // Prioritise MP4 with AAC audio — plays natively on Windows & Mac
-  // Fall back to webm only if MP4 not supported (Firefox)
   const types = [
-    'video/mp4;codecs=avc1.42E01E,mp4a.40.2',  // H.264 + AAC
-    'video/mp4;codecs=h264,aac',
-    'video/mp4',
-    'video/webm;codecs=vp9,pcm',                // pcm = uncompressed, universal
-    'video/webm;codecs=vp8,pcm',
-    'video/webm;codecs=vp9,opus',
-    'video/webm;codecs=vp8,opus',
-    'video/webm',
+    'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=h264,aac', 'video/mp4',
+    'video/webm;codecs=vp9,pcm', 'video/webm;codecs=vp8,pcm',
+    'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm',
   ];
-  for (const t of types) {
-    if (MediaRecorder.isTypeSupported(t)) return t;
-  }
+  for (const t of types) if (MediaRecorder.isTypeSupported(t)) return t;
   return '';
 }
 
 function updateRecTimer() {
   const m = String(Math.floor(recSeconds / 60)).padStart(2, '0');
   const s = String(recSeconds % 60).padStart(2, '0');
-  document.getElementById('rec-timer').textContent = `${m}:${s}`;
+  $('rec-timer').textContent = `REC ${m}:${s}`;
 }
 
 // ── TOAST ──
-function showToast(msg) {
-  const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 4000);
+function showToast(title, sub, icon, ms) {
+  $('toast-title').textContent = title;
+  const s = $('toast-sub');
+  s.textContent = sub || '';
+  s.hidden = !sub;
+  $('toast-icon').textContent = icon || 'check_circle';
+  $('toast').hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, ms || 3500);
+}
+function hideToast() { $('toast').hidden = true; clearTimeout(toastTimer); }
+
+// ── SCRIPTS ──
+function buildScriptSelect() {
+  const sel = $('script-select');
+  sel.innerHTML = '';
+  scriptList.forEach(s => {
+    const o = document.createElement('option');
+    o.value = s.id; o.textContent = s.name;
+    sel.appendChild(o);
+  });
+  const n = document.createElement('option');
+  n.value = '__new'; n.textContent = '+ New Script';
+  sel.appendChild(n);
+  sel.value = currentId;
 }
 
-// ── DAY ──
-function changeDay(val) {
-  currentDay = parseInt(val);
-  document.getElementById('day-badge').textContent = `Day ${currentDay}`;
+function onScriptSelect(val) {
+  if (val === '__new') { createScript(); return; }
+  currentId = val;
+  persist();
   renderScript();
 }
 
-// ── SCRIPT ──
+function createScript() {
+  const id = String(Math.max(0, ...scriptList.map(s => +s.id)) + 1);
+  scriptList.push({ id, name: 'Script ' + id });
+  scripts[id] = '';
+  currentId = id;
+  persist();
+  buildScriptSelect();
+  renderScript();
+  openModal(true);
+}
+
 function renderScript() {
-  const text = scripts[currentDay] || defaultScript(currentDay);
-  document.getElementById('script-text').textContent = text;
-  document.getElementById('prompter-body').scrollTop = 0;
-  autoScrollPos = 0;
+  $('script-text').textContent = scripts[currentId] || '';
+  $('prompter-body').scrollTop = 0;
+  $('pp-label').textContent = 'Eye-level prompter · ' + curName();
+  $('script-select').value = currentId;
   resetAutoScroll();
+  updateUI();
 }
 
-function updateFontSize(val) {
-  document.getElementById('script-text').style.fontSize = val + 'px';
+function updateFontSize(val) { $('script-text').style.fontSize = val + 'px'; }
+
+function scrollScript(amount) {
+  $('prompter-body').scrollBy({ top: amount, behavior: 'smooth' });
 }
 
-// ── MIRROR ──
+// ── EDITOR MODAL ──
+function openModal(focusName) {
+  closeBgPanel();
+  lastFocus = document.activeElement;
+  $('edit-name').value = curName();
+  $('script-editor').value = scripts[currentId] || '';
+  $('delete-btn').hidden = scriptList.length <= 1;
+  updateEditorMeta();
+  $('modal-bg').hidden = false;
+  const el = focusName ? $('edit-name') : $('script-editor');
+  el.focus();
+  if (focusName) el.select();
+}
+function closeModal() {
+  $('modal-bg').hidden = true;
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
+}
+function commitEditor() {
+  const s = scriptList.find(x => x.id === currentId);
+  if (s) s.name = $('edit-name').value.trim() || ('Script ' + currentId);
+  scripts[currentId] = $('script-editor').value.trim();
+  persist();
+  buildScriptSelect();
+  renderScript();
+}
+function saveScript() {
+  commitEditor();
+  closeModal();
+  showToast('Script saved', hasScript() ? '' : 'It’s empty — add some text to see it on screen.', 'check_circle');
+}
+function newScriptFromEditor() { commitEditor(); createScript(); }
+function clearEditor() { $('script-editor').value = ''; updateEditorMeta(); $('script-editor').focus(); }
+function deleteScript() {
+  if (scriptList.length <= 1) return;
+  if (!confirm('Delete “' + curName() + '”? This can’t be undone.')) return;
+  scriptList = scriptList.filter(s => s.id !== currentId);
+  delete scripts[currentId];
+  currentId = scriptList[0].id;
+  persist();
+  buildScriptSelect();
+  renderScript();
+  closeModal();
+}
+function updateEditorMeta() {
+  const t = $('script-editor').value.trim();
+  const words = t ? t.split(/\s+/).length : 0;
+  if (!words) { $('editor-meta').textContent = 'No script yet'; return; }
+  const secs = Math.round(words / 140 * 60);
+  const dur = secs < 60 ? secs + ' sec' : Math.floor(secs / 60) + ' min ' + (secs % 60) + ' sec';
+  $('editor-meta').textContent = `${words} word${words === 1 ? '' : 's'} · about ${dur} to read aloud`;
+}
+
+// ── HELP / HINT ──
+function openHelp() { lastFocus = document.activeElement; $('help-bg').hidden = false; $('help-bg').querySelector('.btn.rose').focus(); }
+function closeHelp() { $('help-bg').hidden = true; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+function dismissHint() {
+  hintDismissed = true;
+  try { localStorage.setItem(LS_HINT, '1'); } catch(e) {}
+  updateUI();
+}
+
+// ── MIRROR / HIDE SCRIPT ──
 function toggleMirror() {
   mirrored = !mirrored;
-  document.getElementById('video').classList.toggle('mirrored', mirrored);
-  document.getElementById('blur-canvas').classList.toggle('mirrored', mirrored);
-  document.getElementById('mirror-btn').classList.toggle('active', mirrored);
+  $('video').classList.toggle('mirrored', mirrored);
+  $('blur-canvas').classList.toggle('mirrored', mirrored);
+  $('mirror-btn').classList.toggle('active', mirrored);
+  $('mirror-btn').setAttribute('aria-pressed', mirrored);
 }
 
-// ── SCROLL ──
-function scrollScript(amount) {
-  document.getElementById('prompter-body').scrollBy({ top: amount, behavior: 'smooth' });
+function toggleScript() {
+  if (!hasScript()) return;
+  scriptHidden = !scriptHidden;
+  updateUI();
 }
 
 // ── COUNTDOWN ──
 function startCountdown() {
-  const overlay = document.getElementById('countdown-overlay');
-  const num     = document.getElementById('countdown-num');
-  const label   = document.getElementById('countdown-label');
+  if (countingDown) return;
+  countingDown = true;
+  const overlay = $('countdown-overlay'), num = $('countdown-num'), label = $('countdown-label');
   overlay.classList.add('visible');
   let count = 3;
   const tick = () => {
     if (count > 0) {
-      num.textContent   = count;
+      num.textContent = count;
       label.textContent = count === 3 ? 'Get ready…' : count === 2 ? 'Almost…' : 'Go!';
       count--;
       setTimeout(tick, 1000);
     } else {
       overlay.classList.remove('visible');
+      countingDown = false;
     }
   };
   tick();
 }
 
-// ── MODAL ──
-function openModal() {
-  document.getElementById('modal-day-label').textContent = `Day ${currentDay}`;
-  document.getElementById('script-editor').value = scripts[currentDay] || defaultScript(currentDay);
-  document.getElementById('modal-bg').classList.add('visible');
-}
-function closeModal() { document.getElementById('modal-bg').classList.remove('visible'); }
-function saveScript() {
-  const text = document.getElementById('script-editor').value.trim();
-  scripts[currentDay] = text || defaultScript(currentDay);
-  try { localStorage.setItem('womaniya_scripts', JSON.stringify(scripts)); } catch(e) {}
-  renderScript();
-  closeModal();
-}
-
 // ── AUTO SCROLL ──
-function toggleAutoScroll() {
-  const btn  = document.getElementById('auto-btn');
-  const body = document.getElementById('prompter-body');
+function speedNumber() { return $('scroll-speed').selectedIndex + 1; }
 
+function setAutoUI(on) {
+  ['auto-btn', 'auto-btn-rec'].forEach(id => {
+    const b = $(id);
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on);
+    b.querySelector('.ms').textContent = on ? 'pause' : 'fast_forward';
+    b.querySelector('.lbl').textContent = on ? 'Pause Scroll' : 'Auto Scroll';
+  });
+  const txt = on ? `Auto-scrolling · Speed ${speedNumber()}` : '';
+  $('pp-status').textContent = on ? txt : 'Manual scroll';
+  $('rec-scroll-status').innerHTML = on ? '<span class="ms">fast_forward</span><span>' + txt + '</span>' : '';
+}
+function updateAutoUI() { setAutoUI(!!autoScrollRAF); }
+
+function toggleAutoScroll() {
+  if (!hasScript()) return;
+  const body = $('prompter-body');
   if (autoScrollRAF) {
-    // PAUSE
     cancelAnimationFrame(autoScrollRAF);
     autoScrollRAF = null;
-    autoScrolling = false;
-    btn.textContent = '⏩ Auto Scroll';
-    btn.classList.remove('running');
-  } else {
-    // START
-    autoScrolling = true;
-    autoScrollPos = body.scrollTop;
-    btn.textContent = '⏸ Pause Scroll';
-    btn.classList.add('running');
-
-    function step() {
-      const speed = parseFloat(document.getElementById('scroll-speed').value);
-      autoScrollPos += speed;
-      body.scrollTop = autoScrollPos;
-
-      // Stop at bottom
-      if (body.scrollTop + body.clientHeight >= body.scrollHeight - 4) {
-        cancelAnimationFrame(autoScrollRAF);
-        autoScrollRAF = null;
-        autoScrolling = false;
-        btn.textContent = '⏩ Auto Scroll';
-        btn.classList.remove('running');
-        return;
-      }
-      autoScrollRAF = requestAnimationFrame(step);
+    setAutoUI(false);
+    return;
+  }
+  autoScrollPos = body.scrollTop;
+  setAutoUI(true);
+  function step() {
+    if (Math.abs(body.scrollTop - autoScrollPos) > 2) autoScrollPos = body.scrollTop; // user scrolled manually
+    autoScrollPos += parseFloat($('scroll-speed').value);
+    body.scrollTop = autoScrollPos;
+    if (body.scrollTop + body.clientHeight >= body.scrollHeight - 4) {
+      autoScrollRAF = null;
+      setAutoUI(false);
+      return;
     }
     autoScrollRAF = requestAnimationFrame(step);
   }
+  autoScrollRAF = requestAnimationFrame(step);
 }
 
-// Reset auto scroll when day changes or script reloads
 function resetAutoScroll() {
   if (autoScrollRAF) cancelAnimationFrame(autoScrollRAF);
   autoScrollRAF = null;
-  autoScrolling = false;
   autoScrollPos = 0;
-  const btn = document.getElementById('auto-btn');
-  if (btn) { btn.textContent = '⏩ Auto Scroll'; btn.classList.remove('running'); }
+  setAutoUI(false);
+}
+
+// ── STATE → UI ──
+function updateUI() {
+  const has = hasScript(), rec = isRecording();
+  document.body.classList.toggle('recording', rec);
+  const stage = $('stage');
+  stage.classList.toggle('cam-on', cameraOn);
+
+  const showPanel = has && !scriptHidden;
+  $('prompter-panel').hidden = !showPanel;
+  $('scroll-controls').hidden = !showPanel;
+  stage.classList.toggle('has-prompter', showPanel);
+
+  const showEmpty = !has || !cameraOn;
+  $('empty-state').hidden = !showEmpty;
+  $('card-script').hidden = has;
+  $('card-camera').hidden = cameraOn;
+  $('how-hint').hidden = hintDismissed || !showEmpty;
+  const err = $('cam-error');
+  err.textContent = cameraError;
+  err.hidden = !cameraError;
+  const enable = $('enable-cam-btn');
+  enable.disabled = cameraBusy;
+  enable.querySelector('.lbl').textContent = cameraBusy ? 'Waiting for permission…' : (cameraError ? 'Try Again' : 'Enable Camera');
+
+  ['auto-btn', 'auto-btn-rec', 'script-toggle-btn', 'script-toggle-btn-rec', 'scroll-up', 'scroll-down']
+    .forEach(id => { $(id).disabled = !has; });
+  ['script-toggle-btn', 'script-toggle-btn-rec'].forEach(id => {
+    const b = $(id);
+    b.classList.toggle('active', scriptHidden);
+    b.setAttribute('aria-pressed', scriptHidden);
+    b.querySelector('.ms').textContent = scriptHidden ? 'visibility' : 'visibility_off';
+    b.querySelector('.lbl').textContent = scriptHidden ? 'Show Script' : 'Hide Script';
+  });
+
+  const s1 = has, s2 = cameraOn, ready = s1 && s2;
+  setStep('step1', s1 ? 'done' : 'active', s1 ? 'Script ready' : 'Add your script', 1);
+  setStep('step2', s2 ? 'done' : (s1 ? 'active' : ''), s2 ? 'Camera on' : 'Check camera & background', 2);
+  setStep('step3', ready ? 'ready' : '', ready ? 'Ready to record' : 'Record', 3);
+}
+
+function setStep(id, state, text, n) {
+  const el = $(id);
+  el.className = 'step' + (state ? ' ' + state : '');
+  el.querySelector('.num').innerHTML = state === 'done' ? '<span class="ms">check_circle</span>' : n;
+  el.querySelector('.txt').textContent = text;
 }
 
 // ── VIRTUAL BACKGROUND (AI-powered, MediaPipe) ──
@@ -933,77 +1118,88 @@ const GRADIENTS = [
   {label:'Dark Glam',value:['#1a0d0d','#3b1a3b']},
   {label:'Blush Cream',value:['#f2ddd9','#fdf7f2']},
 ];
+const BLUR_LEVELS = { soft: 6, strong: 20 };
 
-let vbgActive  = false;
-let vbgType    = null;   // 'blur' | 'color' | 'gradient' | 'image'
-let vbgValue   = null;   // hex string, [hex,hex], or Image element
+let vbgActive = false;
+let vbgType = null;      // 'blur' | 'color' | 'gradient' | 'image'
+let vbgValue = null;
+let vbgKey = null;
 let vbgSegmenter = null;
-let vbgRAF     = null;
+let vbgRAF = null;
+let blurPx = 12;
 
 function buildBgGrids() {
-  const sg = document.getElementById('solid-grid');
-  SOLID_COLOURS.forEach(c => {
-    const d = document.createElement('div');
+  const mk = (label, bg, key, type, value) => {
+    const d = document.createElement('button');
+    d.type = 'button';
     d.className = 'bg-swatch';
-    d.style.background = c.value;
-    d.title = c.label;
-    d.innerHTML = '<span>' + c.label + '</span>';
-    d.onclick = () => { markSelected(d); applyVirtualBg('color', c.value); };
-    sg.appendChild(d);
-  });
-  const gg = document.getElementById('gradient-grid');
-  GRADIENTS.forEach(g => {
-    const d = document.createElement('div');
-    d.className = 'bg-swatch';
-    d.style.background = 'linear-gradient(135deg,' + g.value[0] + ',' + g.value[1] + ')';
-    d.title = g.label;
-    d.innerHTML = '<span>' + g.label + '</span>';
-    d.onclick = () => { markSelected(d); applyVirtualBg('gradient', g.value); };
-    gg.appendChild(d);
-  });
+    d.style.background = bg;
+    d.title = label;
+    d.setAttribute('aria-label', label + ' background');
+    d.dataset.key = key;
+    d.onclick = () => applyVirtualBg(type, value, key);
+    return d;
+  };
+  SOLID_COLOURS.forEach(c => $('solid-grid').appendChild(mk(c.label, c.value, 'color:' + c.value, 'color', c.value)));
+  GRADIENTS.forEach(g => $('gradient-grid').appendChild(
+    mk(g.label, 'linear-gradient(135deg,' + g.value[0] + ',' + g.value[1] + ')', 'gradient:' + g.label, 'gradient', g.value)));
 }
 
-function markSelected(el) {
-  document.querySelectorAll('.bg-swatch').forEach(s => s.classList.remove('selected'));
-  if (el) el.classList.add('selected');
+function refreshBgUI() {
+  document.querySelectorAll('.bg-swatch').forEach(s => s.classList.toggle('selected', vbgActive && s.dataset.key === vbgKey));
+  document.querySelectorAll('[data-blur]').forEach(b => {
+    const l = b.dataset.blur;
+    const on = l === 'none' ? !vbgActive : (vbgActive && vbgType === 'blur' && blurPx === BLUR_LEVELS[l]);
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on);
+  });
+  $('vbg-status').hidden = !vbgActive;
+  $('bg-btn').classList.toggle('active', vbgActive);
+}
+
+function setBlur(level) {
+  if (level === 'none') { if (vbgActive) stopVirtualBg(); return; }
+  blurPx = BLUR_LEVELS[level];
+  applyVirtualBg('blur', null, 'blur');
+}
+
+function resetUploadZone() {
+  $('upload-zone').innerHTML = '<span class="ms" style="color:var(--rose)">upload</span><span class="lbl">Upload Background Photo</span>';
 }
 
 function handleBgUpload(e) {
   const file = e.target.files[0];
   if (!file) return;
-  const zone = document.getElementById('upload-zone');
-  zone.innerHTML = '⏳ Loading ' + file.name + '...';
-
+  const zone = $('upload-zone');
+  zone.textContent = 'Loading ' + file.name + '…';
   const reader = new FileReader();
   reader.onload = ev => {
     const img = new Image();
     img.onload = () => {
-      zone.innerHTML = '✅ ' + file.name;
-      markSelected(null);
-      applyVirtualBg('image', img);
+      zone.textContent = 'Using ' + file.name;
+      applyVirtualBg('image', img, 'image');
     };
-    img.onerror = () => { zone.innerHTML = '❌ Could not load that image.'; };
+    img.onerror = () => { zone.textContent = 'Could not load that image'; };
     img.src = ev.target.result;
   };
-  reader.onerror = () => { zone.innerHTML = '❌ Could not read that file.'; };
+  reader.onerror = () => { zone.textContent = 'Could not read that file'; };
   reader.readAsDataURL(file);
+  e.target.value = '';
 }
 
-async function applyVirtualBg(type, value) {
-  vbgType  = type;
-  vbgValue = value;
-
+async function applyVirtualBg(type, value, key) {
+  vbgType = type; vbgValue = value; vbgKey = key;
   if (!vbgActive) {
-    showToast('⏳ Loading AI… a few seconds');
+    showToast('Loading AI background…', 'This takes a few seconds the first time.', 'hourglass_top', 6000);
     await startVBG();
+    if (!vbgActive) return;
   }
-  showStatus();
-  closeBgPanel();
-  showToast('✨ Background applied!');
+  refreshBgUI();
+  showToast('Background applied', '', 'check_circle');
 }
 
 async function startVBG() {
-  if (!cameraStream) { alert('Please enable camera first.'); return; }
+  if (!cameraStream) { showToast('Turn on your camera first', 'Backgrounds need your camera running.', 'videocam_off'); return; }
 
   try {
     vbgSegmenter = new SelfieSegmentation({
@@ -1011,20 +1207,15 @@ async function startVBG() {
     });
     vbgSegmenter.setOptions({ modelSelection: 1 });
 
-    const video  = document.getElementById('video');
-    const canvas = document.getElementById('blur-canvas');
+    const video  = $('video');
+    const canvas = $('blur-canvas');
     const ctx    = canvas.getContext('2d');
 
-    // Persistent canvases
-    const bgLayer   = document.createElement('canvas'); // chosen background
-    const bgCtx     = bgLayer.getContext('2d');
-    const softMask  = document.createElement('canvas'); // this frame's softened mask (no memory across frames)
-    const softCtx   = softMask.getContext('2d');
-
-    // Softens the raw mask edge slightly to reduce jagged/pixelated boundary.
-    // Kept small and applied fresh each frame — no cross-frame blending,
-    // so there's no ghosting/trailing when you move.
-    const EDGE_FEATHER = 2; // px
+    const bgLayer  = document.createElement('canvas');
+    const bgCtx    = bgLayer.getContext('2d');
+    const softMask = document.createElement('canvas');
+    const softCtx  = softMask.getContext('2d');
+    const EDGE_FEATHER = 2;
 
     vbgSegmenter.onResults(results => {
       if (!vbgActive) return;
@@ -1032,14 +1223,12 @@ async function startVBG() {
       const W = results.image.width;
       const H = results.image.height;
       if (canvas.width !== W || canvas.height !== H) {
-        canvas.width   = W;  canvas.height   = H;
-        bgLayer.width  = W;  bgLayer.height  = H;
-        softMask.width = W;  softMask.height = H;
+        canvas.width = W;  canvas.height = H;
+        bgLayer.width = W; bgLayer.height = H;
+        softMask.width = W; softMask.height = H;
       }
 
-      // Build the background layer for this frame
       if (vbgType === 'blur') {
-        const blurPx = parseInt(document.getElementById('bg-blur-level').value) || 12;
         bgCtx.filter = 'blur(' + blurPx + 'px)';
         bgCtx.drawImage(results.image, 0, 0, W, H);
         bgCtx.filter = 'none';
@@ -1047,23 +1236,16 @@ async function startVBG() {
       } else if (vbgType === 'image' && vbgValue) {
         const iw = vbgValue.naturalWidth  || vbgValue.width;
         const ih = vbgValue.naturalHeight || vbgValue.height;
-
-        // "Contain" fit — shows your ENTIRE image with nothing cropped/cut off
         const s  = Math.min(W / iw, H / ih);
         const dw = iw * s, dh = ih * s;
         const dx = (W - dw) / 2, dy = (H - dh) / 2;
 
         bgCtx.clearRect(0, 0, W, H);
-
-        // Fill empty space around the image with a soft blurred/stretched
-        // version of the same image, so there's no harsh black bars
         bgCtx.save();
         bgCtx.filter = 'blur(25px) brightness(0.6)';
         const coverS = Math.max(W / iw, H / ih);
         bgCtx.drawImage(vbgValue, (W - iw * coverS) / 2, (H - ih * coverS) / 2, iw * coverS, ih * coverS);
         bgCtx.restore();
-
-        // Draw the full image on top, uncropped
         bgCtx.drawImage(vbgValue, dx, dy, dw, dh);
 
       } else if (vbgType === 'gradient' && Array.isArray(vbgValue)) {
@@ -1078,27 +1260,18 @@ async function startVBG() {
         bgCtx.fillRect(0, 0, W, H);
       }
 
-      // ── SOFTEN THIS FRAME'S MASK (fresh every frame, no accumulation) ──
       softCtx.clearRect(0, 0, W, H);
       softCtx.filter = 'blur(' + EDGE_FEATHER + 'px)';
       softCtx.drawImage(results.segmentationMask, 0, 0, W, H);
       softCtx.filter = 'none';
 
-      // ── Official MediaPipe compositing pattern ──
       ctx.save();
       ctx.clearRect(0, 0, W, H);
-
-      // 1. Draw this frame's softened mask
       ctx.drawImage(softMask, 0, 0, W, H);
-
-      // 2. Keep only the person pixels from the real frame
       ctx.globalCompositeOperation = 'source-in';
       ctx.drawImage(results.image, 0, 0, W, H);
-
-      // 3. Fill remaining transparent pixels with our background layer
       ctx.globalCompositeOperation = 'destination-atop';
       ctx.drawImage(bgLayer, 0, 0, W, H);
-
       ctx.restore();
     });
 
@@ -1107,7 +1280,7 @@ async function startVBG() {
 
     video.classList.add('vbg-hidden');
     canvas.classList.add('vbg-visible');
-    if (mirrored) canvas.classList.add('mirrored'); else canvas.classList.remove('mirrored');
+    canvas.classList.toggle('mirrored', mirrored);
 
     async function loop() {
       if (!vbgActive) return;
@@ -1119,82 +1292,62 @@ async function startVBG() {
   } catch(err) {
     console.error('VBG error:', err);
     vbgActive = false;
-    alert('Could not start virtual background. Please check your internet connection and use Chrome.');
+    showToast('Couldn’t start the background effect', 'Check your internet connection and use Chrome or Edge.', 'error', 6000);
   }
 }
 
 function stopVirtualBg() {
+  const wasActive = vbgActive;
   vbgActive = false;
-  vbgType = null; vbgValue = null;
+  vbgType = null; vbgValue = null; vbgKey = null;
   if (vbgRAF) cancelAnimationFrame(vbgRAF);
   vbgRAF = null;
 
-  const video  = document.getElementById('video');
-  const canvas = document.getElementById('blur-canvas');
-  video.classList.remove('vbg-hidden');
+  $('video').classList.remove('vbg-hidden');
+  const canvas = $('blur-canvas');
   canvas.classList.remove('vbg-visible');
   canvas.classList.remove('mirrored');
 
-  markSelected(null);
-  const zone = document.getElementById('upload-zone');
-  if (zone) zone.innerHTML = '📁 Click to upload a photo<br><span style="font-size:0.72rem;color:rgba(253,247,242,0.4)">JPG or PNG, landscape recommended</span>';
-
-  hideStatus();
-  showToast('Background removed');
+  resetUploadZone();
+  refreshBgUI();
+  if (wasActive) showToast('Background removed', '', 'check_circle');
 }
 
-function showStatus() {
-  const s = document.getElementById('vbg-status');
-  if (s) s.style.display = 'flex';
-}
-function hideStatus() {
-  const s = document.getElementById('vbg-status');
-  if (s) s.style.display = 'none';
-}
-function openBgPanel()  { document.getElementById('bg-panel').classList.add('visible'); }
-function closeBgPanel() { document.getElementById('bg-panel').classList.remove('visible'); }
-
-// ── TOGGLE SCRIPT ──
-function toggleScript() {
-  const wrap = document.getElementById('prompter-wrap');
-  const btn  = document.getElementById('script-toggle-btn');
-  const scrollControls = document.getElementById('scroll-controls');
-  const autoBtn = document.getElementById('auto-btn');
-  const isHidden = wrap.style.display === 'none';
-
-  if (isHidden) {
-    wrap.style.display = 'flex';
-    scrollControls.style.display = 'flex';
-    autoBtn.style.display = 'flex';
-    btn.textContent = '🙈 Hide Script';
-    btn.classList.remove('active');
-  } else {
-    wrap.style.display = 'none';
-    scrollControls.style.display = 'none';
-    autoBtn.style.display = 'none';
-    btn.textContent = '👁 Show Script';
-    btn.classList.add('active');
-  }
-}
+function openBgPanel()  { $('bg-panel').hidden = false; $('bg-btn').setAttribute('aria-expanded', 'true'); refreshBgUI(); }
+function closeBgPanel() { $('bg-panel').hidden = true;  $('bg-btn').setAttribute('aria-expanded', 'false'); }
+function toggleBgPanel() { if ($('bg-panel').hidden) openBgPanel(); else closeBgPanel(); }
 
 // ── KEYBOARD ──
+const modalOpen = () => !$('modal-bg').hidden || !$('help-bg').hidden;
+
 document.addEventListener('keydown', e => {
-  if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
-  if (e.key === 'ArrowDown') scrollScript(100);
-  if (e.key === 'ArrowUp')   scrollScript(-100);
-  if (e.key === 'm' || e.key === 'M') toggleMirror();
-  if (e.key === 'r' || e.key === 'R') toggleRecording();
-  if (e.key === 'a' || e.key === 'A') toggleAutoScroll();
-  if (e.key === 'h' || e.key === 'H') toggleScript();
-  if (e.key === ' ') { e.preventDefault(); startCountdown(); }
+  if (e.key === 'Escape') {
+    if (!$('help-bg').hidden) closeHelp();
+    else if (!$('modal-bg').hidden) closeModal();
+    else if (!$('bg-panel').hidden) closeBgPanel();
+    return;
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const tag = e.target.tagName;
+  if (tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'INPUT') return;
+  if (modalOpen()) return;
+
+  if (e.key === 'ArrowDown') { e.preventDefault(); scrollScript(80); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); scrollScript(-80); }
+  else if (e.key === 'm' || e.key === 'M') toggleMirror();
+  else if (e.key === 'r' || e.key === 'R') toggleRecording();
+  else if (e.key === 'a' || e.key === 'A') toggleAutoScroll();
+  else if (e.key === 'h' || e.key === 'H') toggleScript();
+  else if (e.key === '?') openHelp();
+  else if (e.key === ' ') { e.preventDefault(); startCountdown(); }
+});
+document.addEventListener('keyup', e => {
+  const tag = e.target.tagName;
+  if (e.key === ' ' && tag !== 'TEXTAREA' && tag !== 'INPUT' && tag !== 'SELECT') e.preventDefault();
 });
 
-document.getElementById('modal-bg').addEventListener('click', e => {
-  if (e.target === document.getElementById('modal-bg')) closeModal();
-});
-document.getElementById('bg-panel').addEventListener('click', e => {
-  if (e.target === document.getElementById('bg-panel')) closeBgPanel();
-});
+$('modal-bg').addEventListener('click', e => { if (e.target === $('modal-bg')) closeModal(); });
+$('help-bg').addEventListener('click', e => { if (e.target === $('help-bg')) closeHelp(); });
 
 init();
 </script>
