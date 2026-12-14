@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Womaniya Studio — 90 Day Challenge</title>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1/selfie_segmentation.js" crossorigin="anonymous"></script>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap');
 
@@ -113,6 +114,8 @@
   .btn-record { background: var(--red); color: white; }
   .btn-record:hover { background: #c44; }
   .btn-stop   { background: #555; color: white; animation: pulse-border 1.2s infinite; }
+  .btn-auto   { background: rgba(100,160,100,0.25); color: #a5d6a7; border: 1px solid rgba(100,200,100,0.35); }
+  .btn-auto.running { background: rgba(100,200,100,0.35); border-color: #a5d6a7; color: #c8f0c8; animation: pulse-border 1.5s infinite; }
   @keyframes pulse-border {
     0%,100% { box-shadow: 0 0 0 0 rgba(224,85,85,0.5); }
     50%      { box-shadow: 0 0 0 5px rgba(224,85,85,0); }
@@ -127,16 +130,26 @@
   }
 
   #video {
+    position: absolute;
+    top: 0;
+    left: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    display: block;
-    transition: transform 0.3s;
     image-rendering: crisp-edges;
-    will-change: transform;
+    z-index: 1;
   }
+  #video.vbg-hidden { display: none; }
   #video.mirrored { transform: scaleX(-1); }
-
+  #blur-canvas.vbg-visible {
+    display: block !important;
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+  }
+  #blur-canvas.vbg-visible.mirrored { transform: scaleX(-1); }
   /* ── REC INDICATOR ── */
   #rec-indicator {
     display: none;
@@ -170,6 +183,7 @@
     display: flex;
     flex-direction: column;
     pointer-events: none;
+    z-index: 3;
   }
   #prompter-fade { display: none; }
   #prompter-body {
@@ -180,7 +194,7 @@
     overflow-y: auto;
     padding: 80px 12% 100px;
     pointer-events: all;
-    scroll-behavior: smooth;
+    /* scroll-behavior: smooth; — disabled for auto scroll compatibility */
   }
   #prompter-body::-webkit-scrollbar { width: 4px; }
   #prompter-body::-webkit-scrollbar-track { background: transparent; }
@@ -219,7 +233,7 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    z-index: 9;
+    z-index: 10;
   }
   .scroll-btn {
     width: 40px; height: 40px;
@@ -306,6 +320,103 @@
   textarea:focus { border-color: var(--rose); }
   .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
 
+  /* ── BACKGROUND PANEL ── */
+  #bg-panel {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(10,3,3,0.85);
+    z-index: 60;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  #bg-panel.visible { display: flex; }
+  #bg-modal {
+    background: #2c1212;
+    border: 1px solid rgba(200,112,106,0.3);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 680px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .bg-section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 0.8rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 8px;
+  }
+  .bg-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+    gap: 8px;
+  }
+  .bg-swatch {
+    width: 100%;
+    aspect-ratio: 16/9;
+    border-radius: 8px;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: all 0.18s;
+    position: relative;
+    overflow: hidden;
+  }
+  .bg-swatch:hover { transform: scale(1.05); }
+  .bg-swatch.selected { border-color: var(--rose); box-shadow: 0 0 0 2px rgba(200,112,106,0.4); }
+  .bg-swatch span {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.6rem; color: rgba(255,255,255,0.7);
+    text-align: center; padding: 2px;
+  }
+  .upload-zone {
+    border: 2px dashed rgba(200,112,106,0.35);
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.85rem;
+    transition: all 0.2s;
+  }
+  .upload-zone:hover { border-color: var(--rose); color: var(--cream); background: rgba(200,112,106,0.08); }
+  .blur-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .blur-row label { font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
+  .blur-row input[type=range] { flex: 1; accent-color: var(--rose); }
+  #blur-val { font-size: 0.8rem; color: var(--cream); min-width: 28px; }
+  #bg-preview-strip {
+    width: 100%;
+    height: 90px;
+    border-radius: 10px;
+    border: 1px solid rgba(200,112,106,0.2);
+    position: relative;
+    overflow: hidden;
+    background: #111;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    font-size: 0.75rem;
+  }
+  #bg-preview-inner {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    transition: filter 0.3s;
+  }
+
   /* ── TIPS ── */
   #tips {
     position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
@@ -333,7 +444,23 @@
     </div>
 
     <button class="btn btn-ghost" id="mirror-btn" onclick="toggleMirror()">⇄ Mirror</button>
+    <button class="btn btn-ghost" id="script-toggle-btn" onclick="toggleScript()">🙈 Hide Script</button>
     <button class="btn btn-ghost" onclick="startCountdown()">▶ Count In</button>
+
+    <!-- Auto scroll -->
+    <div class="ctrl-group">
+      <span class="ctrl-label">Speed</span>
+      <select id="scroll-speed" style="background:transparent;color:#FDF7F2;border:none;outline:none;font-size:0.8rem;cursor:pointer;">
+        <option value="0.3">1 — Slow</option>
+        <option value="0.6">2 — Easy</option>
+        <option value="1.0" selected>3 — Normal</option>
+        <option value="1.6">4 — Brisk</option>
+        <option value="2.4">5 — Fast</option>
+      </select>
+    </div>
+    <button class="btn btn-auto" id="auto-btn" onclick="toggleAutoScroll()">⏩ Auto Scroll</button>
+
+    <button class="btn btn-ghost" onclick="openBgPanel()">🎨 Background</button>
     <button class="btn btn-rose" onclick="openModal()">✎ Edit Script</button>
 
     <!-- Record / Stop -->
@@ -345,6 +472,7 @@
 <!-- STAGE -->
 <div id="stage">
   <video id="video" autoplay playsinline muted></video>
+  <canvas id="blur-canvas" style="display:none;"></canvas>
   <audio id="audio-monitor" muted></audio>
 
   <div id="no-cam">
@@ -386,6 +514,8 @@
   <!-- Tips -->
   <div id="tips">
     <span><span class="tip-key">↑↓</span> Scroll</span>
+    <span><span class="tip-key">A</span> Auto Scroll</span>
+    <span><span class="tip-key">H</span> Hide/Show Script</span>
     <span><span class="tip-key">M</span> Mirror</span>
     <span><span class="tip-key">Space</span> Count in</span>
     <span><span class="tip-key">R</span> Record</span>
@@ -394,6 +524,62 @@
 
 <!-- Saved toast -->
 <div id="toast">✅ Video saved!</div>
+
+<!-- Background Panel -->
+<div id="bg-panel">
+  <div id="bg-modal">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+      <div class="modal-title">🎨 Virtual Background</div>
+      <button class="btn btn-ghost" onclick="closeBgPanel()">✕ Close</button>
+    </div>
+    <div style="font-size:0.75rem;color:var(--muted);margin-bottom:6px;">AI detects you and places your chosen background behind you.</div>
+
+    <div id="vbg-status" style="display:none;background:rgba(100,200,100,0.12);border:1px solid rgba(100,200,100,0.3);border-radius:8px;padding:9px 14px;font-size:0.8rem;color:#a5d6a7;align-items:center;gap:8px;">
+      <span style="width:8px;height:8px;border-radius:50%;background:#4caf50;display:inline-block;animation:blink 1s infinite;"></span>
+      <span>Virtual background active</span>
+      <button class="btn btn-ghost" onclick="stopVirtualBg()" style="margin-left:auto;font-size:0.72rem;padding:3px 10px;">✕ Turn Off</button>
+    </div>
+
+    <!-- Blur -->
+    <div style="background:rgba(200,112,106,0.08);border:1px solid rgba(200,112,106,0.2);border-radius:10px;padding:14px;">
+      <div class="bg-section-title" style="color:var(--rose);">✨ Blur My Background</div>
+      <div style="font-size:0.73rem;color:var(--muted);margin-bottom:10px;">Keeps you sharp, blurs whatever is behind you.</div>
+      <div class="blur-row" style="margin-bottom:10px;">
+        <label style="font-size:0.75rem;color:var(--muted);">Subtle</label>
+        <input type="range" id="bg-blur-level" min="2" max="25" value="12" oninput="document.getElementById('bg-blur-val').textContent=this.value+'px'">
+        <label style="font-size:0.75rem;color:var(--muted);">Strong</label>
+        <span id="bg-blur-val" style="font-size:0.78rem;color:var(--cream);min-width:32px;">12px</span>
+      </div>
+      <button class="btn btn-rose" onclick="applyVirtualBg('blur', null)" style="width:100%;">🔵 Apply Background Blur</button>
+    </div>
+
+    <!-- Solid colours -->
+    <div>
+      <div class="bg-section-title">Solid Colours</div>
+      <div class="bg-grid" id="solid-grid"></div>
+    </div>
+
+    <!-- Gradients -->
+    <div>
+      <div class="bg-section-title">Gradients</div>
+      <div class="bg-grid" id="gradient-grid"></div>
+    </div>
+
+    <!-- Upload -->
+    <div>
+      <div class="bg-section-title">Upload Your Image</div>
+      <div class="upload-zone" id="upload-zone" onclick="document.getElementById('bg-upload').click()">
+        📁 Click to upload a photo<br>
+        <span style="font-size:0.72rem;color:rgba(253,247,242,0.4)">JPG or PNG, landscape recommended</span>
+      </div>
+      <input type="file" id="bg-upload" accept="image/*" style="display:none" onchange="handleBgUpload(event)">
+    </div>
+
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+      <button class="btn btn-ghost" onclick="stopVirtualBg()">✕ Remove Background</button>
+    </div>
+  </div>
+</div>
 
 <!-- Script editor modal -->
 <div id="modal-bg">
@@ -416,7 +602,15 @@ let mediaRecorder = null;
 let recordedChunks = [];
 let recTimerInterval = null;
 let recSeconds    = 0;
-let cameraStream  = null;
+let cameraStream     = null;
+let autoScrolling    = false;
+let currentBg        = null;
+// virtual bg state managed in JS section below   // { type: 'color'|'gradient'|'image', value: '...' }
+let currentBlur      = 0;
+let pendingBg        = null;
+let pendingBlur      = 0;
+let autoScrollRAF    = null;
+let autoScrollPos    = 0;
 
 const TOTAL_DAYS = 90;
 
@@ -438,6 +632,7 @@ function init() {
   } catch(e) {}
   renderScript();
   startCamera();
+  buildBgGrids();
 }
 
 // ── CAMERA ──
@@ -499,18 +694,23 @@ function startRecording() {
   recordedChunks = [];
   recSeconds = 0;
 
-  // Build a recording stream: video from camera + audio from microphone
-  // The video element is muted to prevent echo, but we record audio separately
-  const videoTracks = cameraStream.getVideoTracks();
   const audioTracks = cameraStream.getAudioTracks();
-
   if (audioTracks.length === 0) {
     alert('No microphone detected. Please allow microphone access and refresh.');
     return;
   }
 
-  // Combine video + audio into a fresh stream for recording
-  const recordStream = new MediaStream([...videoTracks, ...audioTracks]);
+  let recordStream;
+  if (vbgActive) {
+    // Capture from the processed canvas (has virtual background) + mic
+    const canvas = document.getElementById('blur-canvas');
+    const canvasStream = canvas.captureStream(30);
+    recordStream = new MediaStream([...canvasStream.getVideoTracks(), ...audioTracks]);
+  } else {
+    // Normal camera + audio
+    const videoTracks = cameraStream.getVideoTracks();
+    recordStream = new MediaStream([...videoTracks, ...audioTracks]);
+  }
 
   const mimeType = getSupportedMime();
   const options  = mimeType ? { mimeType } : {};
@@ -605,6 +805,8 @@ function renderScript() {
   const text = scripts[currentDay] || defaultScript(currentDay);
   document.getElementById('script-text').textContent = text;
   document.getElementById('prompter-body').scrollTop = 0;
+  autoScrollPos = 0;
+  resetAutoScroll();
 }
 
 function updateFontSize(val) {
@@ -615,6 +817,7 @@ function updateFontSize(val) {
 function toggleMirror() {
   mirrored = !mirrored;
   document.getElementById('video').classList.toggle('mirrored', mirrored);
+  document.getElementById('blur-canvas').classList.toggle('mirrored', mirrored);
   document.getElementById('mirror-btn').classList.toggle('active', mirrored);
 }
 
@@ -658,6 +861,322 @@ function saveScript() {
   closeModal();
 }
 
+// ── AUTO SCROLL ──
+function toggleAutoScroll() {
+  const btn  = document.getElementById('auto-btn');
+  const body = document.getElementById('prompter-body');
+
+  if (autoScrollRAF) {
+    // PAUSE
+    cancelAnimationFrame(autoScrollRAF);
+    autoScrollRAF = null;
+    autoScrolling = false;
+    btn.textContent = '⏩ Auto Scroll';
+    btn.classList.remove('running');
+  } else {
+    // START
+    autoScrolling = true;
+    autoScrollPos = body.scrollTop;
+    btn.textContent = '⏸ Pause Scroll';
+    btn.classList.add('running');
+
+    function step() {
+      const speed = parseFloat(document.getElementById('scroll-speed').value);
+      autoScrollPos += speed;
+      body.scrollTop = autoScrollPos;
+
+      // Stop at bottom
+      if (body.scrollTop + body.clientHeight >= body.scrollHeight - 4) {
+        cancelAnimationFrame(autoScrollRAF);
+        autoScrollRAF = null;
+        autoScrolling = false;
+        btn.textContent = '⏩ Auto Scroll';
+        btn.classList.remove('running');
+        return;
+      }
+      autoScrollRAF = requestAnimationFrame(step);
+    }
+    autoScrollRAF = requestAnimationFrame(step);
+  }
+}
+
+// Reset auto scroll when day changes or script reloads
+function resetAutoScroll() {
+  if (autoScrollRAF) cancelAnimationFrame(autoScrollRAF);
+  autoScrollRAF = null;
+  autoScrolling = false;
+  autoScrollPos = 0;
+  const btn = document.getElementById('auto-btn');
+  if (btn) { btn.textContent = '⏩ Auto Scroll'; btn.classList.remove('running'); }
+}
+
+// ── VIRTUAL BACKGROUND (AI-powered, MediaPipe) ──
+const SOLID_COLOURS = [
+  {label:'Jet Black',value:'#0a0a0a'},{label:'Charcoal',value:'#1a1a2e'},
+  {label:'Deep Navy',value:'#0d1b2a'},{label:'Forest',value:'#1a2e1a'},
+  {label:'Plum',value:'#3b1a3b'},{label:'Burgundy',value:'#3b0a0a'},
+  {label:'Blush',value:'#f2ddd9'},{label:'Cream',value:'#fdf7f2'},
+  {label:'Sage',value:'#c8d8c0'},{label:'Dusty Rose',value:'#c8706a'},
+  {label:'Slate',value:'#4a5568'},{label:'White',value:'#ffffff'},
+];
+const GRADIENTS = [
+  {label:'Rose Gold',value:['#c8706a','#f2ddd9']},
+  {label:'Plum Dusk',value:['#3b1a3b','#c8706a']},
+  {label:'Midnight',value:['#0d1b2a','#1a1a2e']},
+  {label:'Forest Mist',value:['#1a2e1a','#c8d8c0']},
+  {label:'Golden Hour',value:['#b8860b','#fdf7f2']},
+  {label:'Mauve',value:['#9b59b6','#f2ddd9']},
+  {label:'Ocean Deep',value:['#0d1b2a','#2980b9']},
+  {label:'Warm Nude',value:['#c8a882','#fdf7f2']},
+  {label:'Berry',value:['#6a0572','#c8706a']},
+  {label:'Sage Bloom',value:['#c8d8c0','#f2ddd9']},
+  {label:'Dark Glam',value:['#1a0d0d','#3b1a3b']},
+  {label:'Blush Cream',value:['#f2ddd9','#fdf7f2']},
+];
+
+let vbgActive  = false;
+let vbgType    = null;   // 'blur' | 'color' | 'gradient' | 'image'
+let vbgValue   = null;   // hex string, [hex,hex], or Image element
+let vbgSegmenter = null;
+let vbgRAF     = null;
+
+function buildBgGrids() {
+  const sg = document.getElementById('solid-grid');
+  SOLID_COLOURS.forEach(c => {
+    const d = document.createElement('div');
+    d.className = 'bg-swatch';
+    d.style.background = c.value;
+    d.title = c.label;
+    d.innerHTML = '<span>' + c.label + '</span>';
+    d.onclick = () => { markSelected(d); applyVirtualBg('color', c.value); };
+    sg.appendChild(d);
+  });
+  const gg = document.getElementById('gradient-grid');
+  GRADIENTS.forEach(g => {
+    const d = document.createElement('div');
+    d.className = 'bg-swatch';
+    d.style.background = 'linear-gradient(135deg,' + g.value[0] + ',' + g.value[1] + ')';
+    d.title = g.label;
+    d.innerHTML = '<span>' + g.label + '</span>';
+    d.onclick = () => { markSelected(d); applyVirtualBg('gradient', g.value); };
+    gg.appendChild(d);
+  });
+}
+
+function markSelected(el) {
+  document.querySelectorAll('.bg-swatch').forEach(s => s.classList.remove('selected'));
+  if (el) el.classList.add('selected');
+}
+
+function handleBgUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const zone = document.getElementById('upload-zone');
+  zone.innerHTML = '⏳ Loading ' + file.name + '...';
+
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      zone.innerHTML = '✅ ' + file.name;
+      markSelected(null);
+      applyVirtualBg('image', img);
+    };
+    img.onerror = () => { zone.innerHTML = '❌ Could not load that image.'; };
+    img.src = ev.target.result;
+  };
+  reader.onerror = () => { zone.innerHTML = '❌ Could not read that file.'; };
+  reader.readAsDataURL(file);
+}
+
+async function applyVirtualBg(type, value) {
+  vbgType  = type;
+  vbgValue = value;
+
+  if (!vbgActive) {
+    showToast('⏳ Loading AI… a few seconds');
+    await startVBG();
+  }
+  showStatus();
+  closeBgPanel();
+  showToast('✨ Background applied!');
+}
+
+async function startVBG() {
+  if (!cameraStream) { alert('Please enable camera first.'); return; }
+
+  try {
+    vbgSegmenter = new SelfieSegmentation({
+      locateFile: f => 'https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1/' + f
+    });
+    vbgSegmenter.setOptions({ modelSelection: 1 });
+
+    const video  = document.getElementById('video');
+    const canvas = document.getElementById('blur-canvas');
+    const ctx    = canvas.getContext('2d');
+
+    // Persistent canvases
+    const bgLayer   = document.createElement('canvas'); // chosen background
+    const bgCtx     = bgLayer.getContext('2d');
+    const softMask  = document.createElement('canvas'); // this frame's softened mask (no memory across frames)
+    const softCtx   = softMask.getContext('2d');
+
+    // Softens the raw mask edge slightly to reduce jagged/pixelated boundary.
+    // Kept small and applied fresh each frame — no cross-frame blending,
+    // so there's no ghosting/trailing when you move.
+    const EDGE_FEATHER = 2; // px
+
+    vbgSegmenter.onResults(results => {
+      if (!vbgActive) return;
+
+      const W = results.image.width;
+      const H = results.image.height;
+      if (canvas.width !== W || canvas.height !== H) {
+        canvas.width   = W;  canvas.height   = H;
+        bgLayer.width  = W;  bgLayer.height  = H;
+        softMask.width = W;  softMask.height = H;
+      }
+
+      // Build the background layer for this frame
+      if (vbgType === 'blur') {
+        const blurPx = parseInt(document.getElementById('bg-blur-level').value) || 12;
+        bgCtx.filter = 'blur(' + blurPx + 'px)';
+        bgCtx.drawImage(results.image, 0, 0, W, H);
+        bgCtx.filter = 'none';
+
+      } else if (vbgType === 'image' && vbgValue) {
+        const iw = vbgValue.naturalWidth  || vbgValue.width;
+        const ih = vbgValue.naturalHeight || vbgValue.height;
+
+        // "Contain" fit — shows your ENTIRE image with nothing cropped/cut off
+        const s  = Math.min(W / iw, H / ih);
+        const dw = iw * s, dh = ih * s;
+        const dx = (W - dw) / 2, dy = (H - dh) / 2;
+
+        bgCtx.clearRect(0, 0, W, H);
+
+        // Fill empty space around the image with a soft blurred/stretched
+        // version of the same image, so there's no harsh black bars
+        bgCtx.save();
+        bgCtx.filter = 'blur(25px) brightness(0.6)';
+        const coverS = Math.max(W / iw, H / ih);
+        bgCtx.drawImage(vbgValue, (W - iw * coverS) / 2, (H - ih * coverS) / 2, iw * coverS, ih * coverS);
+        bgCtx.restore();
+
+        // Draw the full image on top, uncropped
+        bgCtx.drawImage(vbgValue, dx, dy, dw, dh);
+
+      } else if (vbgType === 'gradient' && Array.isArray(vbgValue)) {
+        const g = bgCtx.createLinearGradient(0, 0, W, H);
+        g.addColorStop(0, vbgValue[0]);
+        g.addColorStop(1, vbgValue[1]);
+        bgCtx.fillStyle = g;
+        bgCtx.fillRect(0, 0, W, H);
+
+      } else {
+        bgCtx.fillStyle = vbgValue || '#0a0a0a';
+        bgCtx.fillRect(0, 0, W, H);
+      }
+
+      // ── SOFTEN THIS FRAME'S MASK (fresh every frame, no accumulation) ──
+      softCtx.clearRect(0, 0, W, H);
+      softCtx.filter = 'blur(' + EDGE_FEATHER + 'px)';
+      softCtx.drawImage(results.segmentationMask, 0, 0, W, H);
+      softCtx.filter = 'none';
+
+      // ── Official MediaPipe compositing pattern ──
+      ctx.save();
+      ctx.clearRect(0, 0, W, H);
+
+      // 1. Draw this frame's softened mask
+      ctx.drawImage(softMask, 0, 0, W, H);
+
+      // 2. Keep only the person pixels from the real frame
+      ctx.globalCompositeOperation = 'source-in';
+      ctx.drawImage(results.image, 0, 0, W, H);
+
+      // 3. Fill remaining transparent pixels with our background layer
+      ctx.globalCompositeOperation = 'destination-atop';
+      ctx.drawImage(bgLayer, 0, 0, W, H);
+
+      ctx.restore();
+    });
+
+    await vbgSegmenter.initialize();
+    vbgActive = true;
+
+    video.classList.add('vbg-hidden');
+    canvas.classList.add('vbg-visible');
+    if (mirrored) canvas.classList.add('mirrored'); else canvas.classList.remove('mirrored');
+
+    async function loop() {
+      if (!vbgActive) return;
+      try { await vbgSegmenter.send({ image: video }); } catch(e) {}
+      vbgRAF = requestAnimationFrame(loop);
+    }
+    loop();
+
+  } catch(err) {
+    console.error('VBG error:', err);
+    vbgActive = false;
+    alert('Could not start virtual background. Please check your internet connection and use Chrome.');
+  }
+}
+
+function stopVirtualBg() {
+  vbgActive = false;
+  vbgType = null; vbgValue = null;
+  if (vbgRAF) cancelAnimationFrame(vbgRAF);
+  vbgRAF = null;
+
+  const video  = document.getElementById('video');
+  const canvas = document.getElementById('blur-canvas');
+  video.classList.remove('vbg-hidden');
+  canvas.classList.remove('vbg-visible');
+  canvas.classList.remove('mirrored');
+
+  markSelected(null);
+  const zone = document.getElementById('upload-zone');
+  if (zone) zone.innerHTML = '📁 Click to upload a photo<br><span style="font-size:0.72rem;color:rgba(253,247,242,0.4)">JPG or PNG, landscape recommended</span>';
+
+  hideStatus();
+  showToast('Background removed');
+}
+
+function showStatus() {
+  const s = document.getElementById('vbg-status');
+  if (s) s.style.display = 'flex';
+}
+function hideStatus() {
+  const s = document.getElementById('vbg-status');
+  if (s) s.style.display = 'none';
+}
+function openBgPanel()  { document.getElementById('bg-panel').classList.add('visible'); }
+function closeBgPanel() { document.getElementById('bg-panel').classList.remove('visible'); }
+
+// ── TOGGLE SCRIPT ──
+function toggleScript() {
+  const wrap = document.getElementById('prompter-wrap');
+  const btn  = document.getElementById('script-toggle-btn');
+  const scrollControls = document.getElementById('scroll-controls');
+  const autoBtn = document.getElementById('auto-btn');
+  const isHidden = wrap.style.display === 'none';
+
+  if (isHidden) {
+    wrap.style.display = 'flex';
+    scrollControls.style.display = 'flex';
+    autoBtn.style.display = 'flex';
+    btn.textContent = '🙈 Hide Script';
+    btn.classList.remove('active');
+  } else {
+    wrap.style.display = 'none';
+    scrollControls.style.display = 'none';
+    autoBtn.style.display = 'none';
+    btn.textContent = '👁 Show Script';
+    btn.classList.add('active');
+  }
+}
+
 // ── KEYBOARD ──
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
@@ -665,11 +1184,16 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowUp')   scrollScript(-100);
   if (e.key === 'm' || e.key === 'M') toggleMirror();
   if (e.key === 'r' || e.key === 'R') toggleRecording();
+  if (e.key === 'a' || e.key === 'A') toggleAutoScroll();
+  if (e.key === 'h' || e.key === 'H') toggleScript();
   if (e.key === ' ') { e.preventDefault(); startCountdown(); }
 });
 
 document.getElementById('modal-bg').addEventListener('click', e => {
   if (e.target === document.getElementById('modal-bg')) closeModal();
+});
+document.getElementById('bg-panel').addEventListener('click', e => {
+  if (e.target === document.getElementById('bg-panel')) closeBgPanel();
 });
 
 init();
