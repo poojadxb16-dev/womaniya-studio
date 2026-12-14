@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Womaniya Studio — 90 Day Challenge</title>
+<title>Womaniya Studio — Free Online Teleprompter &amp; Video Recorder</title>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1/selfie_segmentation.js" crossorigin="anonymous"></script>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap');
@@ -615,7 +615,7 @@ let autoScrollPos    = 0;
 const TOTAL_DAYS = 90;
 
 const defaultScript = (day) =>
-  `Day ${day} — 90 Day LinkedIn Challenge\n\nHey everyone, welcome back!\n\nToday is Day ${day} and I'm so excited to share what I've been working on...\n\n[Add your key points here]\n\n1. ...\n2. ...\n3. ...\n\nIf this resonated with you, drop a comment below — I'd love to hear your thoughts.\n\nSee you tomorrow for Day ${day + 1}! ✨`;
+  `Day ${day}\n\nHi everyone, welcome!\n\nToday I want to talk about...\n\n[Click ✎ Edit Script and paste your own script here]\n\n1. ...\n2. ...\n3. ...\n\nThanks for watching — see you next time! ✨`;
 
 // ── INIT ──
 function init() {
@@ -751,13 +751,13 @@ function saveRecording() {
   const url      = URL.createObjectURL(blob);
   const a        = document.createElement('a');
   a.href         = url;
-  a.download     = `Womaniya-Day-${currentDay}.${ext}`;
+  a.download     = `Teleprompter-Day-${currentDay}.${ext}`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
   const tip = ext === 'webm'
     ? ' (open in Chrome or VLC if Windows Media Player has issues)'
     : '';
-  showToast(`✅ Saved: Womaniya-Day-${currentDay}.${ext}${tip}`);
+  showToast(`✅ Saved: Teleprompter-Day-${currentDay}.${ext}${tip}`);
 }
 
 function getSupportedMime() {
